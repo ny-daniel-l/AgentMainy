@@ -162,12 +162,17 @@ fn send(args: &[String]) -> i32 {
         }
         #[cfg(windows)]
         {
-            crate::winfocus::focus(&row.target);
-            // Let the terminal take focus before the keystrokes land.
-            std::thread::sleep(Duration::from_millis(450));
-            crate::winfocus::type_text(&text);
-            println!("sent to {} [{}]", row.agent, basename(&row.project));
-            0
+            // types only once the agent's own console is in front (same check as the dashboard)
+            match crate::winfocus::send_line(&row.target, &text) {
+                Ok(()) => {
+                    println!("sent to {} [{}]", row.agent, basename(&row.project));
+                    0
+                }
+                Err(e) => {
+                    eprintln!("agentpet: {e}");
+                    1
+                }
+            }
         }
         #[cfg(not(windows))]
         {

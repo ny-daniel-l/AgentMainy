@@ -228,8 +228,9 @@ fn raise(hwnd: HWND) {
 
 /// Select the Windows Terminal tab whose console the process `pid` uses: give
 /// that console a unique title, find the tab showing it, select it, restore.
-/// Returns the terminal window on success.
-fn select_terminal_tab(pid: u32) -> Option<HWND> {
+/// Returns the window to raise, and whether it shows exactly that console (a
+/// classic console window, or a terminal tab that UI Automation selected).
+fn select_terminal_tab(pid: u32) -> Option<(HWND, bool)> {
     unsafe {
         FreeConsole();
         if AttachConsole(pid) == 0 {
@@ -243,7 +244,7 @@ fn select_terminal_tab(pid: u32) -> Option<HWND> {
             if class_name(pseudo) != "PseudoConsoleWindow" {
                 // A classic console window: raising it is enough (hidden ones
                 // belong to background helpers, not a tab).
-                return (IsWindowVisible(pseudo) != 0).then_some(pseudo);
+                return (IsWindowVisible(pseudo) != 0).then_some((pseudo, true));
             }
             let terminal = GetAncestor(pseudo, GA_ROOTOWNER);
             let mut old = [0u16; 1024];
@@ -253,15 +254,17 @@ fn select_terminal_tab(pid: u32) -> Option<HWND> {
             SetConsoleTitleW(wide.as_ptr());
             // The terminal repaints the tab title asynchronously. If the user
             // renamed the tab the marker never shows; we still raise the window.
+            let mut selected = false;
             for _ in 0..10 {
                 std::thread::sleep(std::time::Duration::from_millis(50));
                 if uia_select(terminal, &marker) {
+                    selected = true;
                     break;
                 }
             }
             let restore: Vec<u16> = old[..n.min(old.len())].iter().copied().chain(Some(0)).collect();
             SetConsoleTitleW(restore.as_ptr());
-            Some(terminal)
+            Some((terminal, selected))
         })();
         FreeConsole();
         result
@@ -295,7 +298,7 @@ fn uia_select(terminal: HWND, name: &str) -> bool {
 /// has no handle to the pane, so it is best-effort , keystrokes go wherever
 /// focus landed. shortcut: raw SendInput, no bracketed paste; a terminal that
 /// isn't at its prompt, or a non-BMP glyph, may not receive it cleanly.
-pub fn type_text(text: &str) {
+pub fn type_text(text: &str) -> Result<(), String> {
     fn key(scan: u16, vk: u16, flags: u32) -> INPUT {
         INPUT {
             r#type: INPUT_KEYBOARD,
@@ -311,13 +314,17 @@ pub fn type_text(text: &str) {
     }
     inputs.push(key(0, VK_RETURN, 0));
     inputs.push(key(0, VK_RETURN, KEYEVENTF_KEYUP));
-    unsafe {
-        SendInput(inputs.len() as u32, inputs.as_ptr(), std::mem::size_of::<INPUT>() as i32);
+    let sent = unsafe { SendInput(inputs.len() as u32, inputs.as_ptr(), std::mem::size_of::<INPUT>() as i32) };
+    if (sent as usize) < inputs.len() {
+        // UIPI blocks input to a window running as administrator (or the desktop is locked)
+        return Err(format!("Windows blocked the keystrokes ({sent} of {} sent); is the terminal running as administrator?", inputs.len()));
     }
+    Ok(())
 }
 
 /// Handle a click on a session row: `target` is what `focus_target` produced.
-pub fn focus(target: &str) {
+/// Returns the raised window and whether it shows exactly the agent's console.
+pub fn focus(target: &str) -> Option<(isize, bool)> {
     let _g = CONSOLE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut hwnd: isize = 0;
     let mut pids: Vec<u32> = Vec::new();
@@ -332,16 +339,83 @@ pub fn focus(target: &str) {
     // Nearest process to the host first: that's the agent or its shell, which
     // own the tab's console (the hook itself runs in a hidden one).
     for &pid in pids.iter().rev() {
-        if let Some(w) = select_terminal_tab(pid) {
-            crate::dlog(&format!("focus: selected tab via pid {pid} -> hwnd {}", w as isize));
+        if let Some((w, exact)) = select_terminal_tab(pid) {
+            crate::dlog(&format!("focus: selected tab via pid {pid} -> hwnd {} exact={exact}", w as isize));
             raise(w);
-            return;
+            return Some((w as isize, exact));
         }
     }
     if hwnd != 0 {
         crate::dlog(&format!("focus: no tab matched; raising recorded hwnd {hwnd}"));
         raise(hwnd as HWND);
+        Some((hwnd, false))
     } else {
         crate::dlog("focus: no tab and no recorded hwnd , nothing to focus");
+        None
+    }
+}
+
+/// Type one line into the agent's terminal, safely: focus it, and type only if
+/// it is exactly the agent's console (not just its terminal window, whose
+/// active tab may be another one) AND it really is the foreground window within
+/// ~600 ms. Otherwise nothing is typed, so text never lands in another window.
+pub fn send_line(target: &str, text: &str) -> Result<(), String> {
+    use windows_sys::Win32::UI::WindowsAndMessaging::GA_ROOT;
+    let text = check_message(text)?;
+    let Some((hwnd, exact)) = focus(target) else {
+        return Err("No terminal window known for this agent, nothing typed".into());
+    };
+    if !exact {
+        return Err("Couldn't select the agent's own terminal tab, nothing typed".into());
+    }
+    let is_front = || unsafe {
+        let fg = GetForegroundWindow();
+        !fg.is_null() && (fg as isize == hwnd || GetAncestor(fg, GA_ROOT) as isize == hwnd)
+    };
+    let deadline = std::time::Instant::now() + std::time::Duration::from_millis(600);
+    while !is_front() {
+        if std::time::Instant::now() >= deadline {
+            return Err("Couldn't bring the terminal to the front, nothing typed".into());
+        }
+        std::thread::sleep(std::time::Duration::from_millis(30));
+    }
+    type_text(text)
+}
+
+/// One line of plain text for an agent: not empty, at most 2000 characters, and
+/// no control characters (line breaks, tab, ESC, Ctrl+C... would act on the terminal).
+pub fn check_message(text: &str) -> Result<&str, String> {
+    if text.trim().is_empty() {
+        return Err("Nothing to send".into());
+    }
+    if text.contains(['\n', '\r']) {
+        return Err("One line only".into());
+    }
+    if text.chars().any(char::is_control) {
+        return Err("Plain text only (no tab or control keys)".into());
+    }
+    if text.chars().count() > 2000 {
+        return Err("Too long (2000 characters at most)".into());
+    }
+    Ok(text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::check_message;
+
+    #[test]
+    fn message_must_be_one_short_line() {
+        assert_eq!(check_message("run the tests"), Ok("run the tests"));
+        assert!(check_message("").is_err());
+        assert!(check_message("   ").is_err());
+        assert!(check_message("a\nrm -rf").is_err());
+        assert!(check_message("a\rb").is_err());
+        for bad in ["a\tb", "\u{1b}[2J", "stop\u{3}", "x\u{7f}", "\u{9b}31m"] {
+            assert!(check_message(bad).is_err(), "{bad:?}");
+        }
+        assert!(check_message("emoji 🐾 and ümlauts").is_ok());
+        assert!(check_message(&"x".repeat(2001)).is_err());
+        assert!(check_message(&"ä".repeat(2000)).is_ok()); // characters, not bytes
     }
 }

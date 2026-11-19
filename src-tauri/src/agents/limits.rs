@@ -235,3 +235,97 @@ pub async fn get_limits() -> Value {
     .await
     .unwrap_or(Value::Null)
 }
+
+/// One line of `git log --format=%h%x1f%an%x1f%at%x1f%s` as a commit, or None.
+fn parse_log(out: &str) -> Vec<Value> {
+    out.lines()
+        .filter_map(|l| {
+            let mut f = l.splitn(4, '\u{1f}');
+            let (hash, author, at, subject) = (f.next()?, f.next()?, f.next()?, f.next()?);
+            let at: i64 = at.trim().parse().ok()?;
+            (!hash.is_empty()).then(|| json!({ "hash": hash, "author": author, "at": at, "subject": subject }))
+        })
+        .collect()
+}
+
+/// Folders the page may ask about: absolute, a git repo (`.git` dir or file), at most 10, no repeats.
+fn git_folders(folders: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for f in folders {
+        let p = std::path::Path::new(f);
+        if out.len() < 10 && p.is_absolute() && p.join(".git").exists() && !out.contains(f) {
+            out.push(f.clone());
+        }
+    }
+    out
+}
+
+/// Today's commits of one repo (3 s at most; None if git fails or is too slow).
+fn git_today(folder: &str) -> Option<Vec<Value>> {
+    let mut child = hidden(
+        Command::new("git")
+            .args(["-C", folder, "log", "--since=midnight", "--no-merges", "-n", "20", "--format=%h%x1f%an%x1f%at%x1f%s"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null()),
+    )
+    .spawn()
+    .ok()?;
+    // read on a thread, so a big output can't fill the pipe while we wait
+    let mut stdout = child.stdout.take()?;
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut s = String::new();
+        let _ = std::io::Read::read_to_string(&mut stdout, &mut s);
+        let _ = tx.send(s);
+    });
+    match rx.recv_timeout(std::time::Duration::from_secs(3)) {
+        Ok(out) => child.wait().ok().filter(|st| st.success()).map(|_| parse_log(&out)),
+        Err(_) => {
+            let _ = child.kill();
+            let _ = child.wait();
+            None
+        }
+    }
+}
+
+/// Today's commits in the agents' project folders (the Agents page), skipping
+/// folders that are not git repos or where git fails.
+#[tauri::command]
+pub async fn git_recent(folders: Vec<String>) -> Vec<Value> {
+    tauri::async_runtime::spawn_blocking(move || {
+        git_folders(&folders)
+            .into_iter()
+            .filter_map(|f| git_today(&f).map(|commits| json!({ "folder": f, "commits": commits })))
+            .collect()
+    })
+    .await
+    .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod git_tests {
+    use super::*;
+
+    #[test]
+    fn parses_git_log_lines() {
+        let out = "a1b2c3d\u{1f}Ada\u{1f}1795000000\u{1f}Fix: the fan | boost\nbad line\n\u{1f}x\u{1f}1\u{1f}no hash\ne4f5\u{1f}Ben\u{1f}notanumber\u{1f}s\n";
+        let v = parse_log(out);
+        assert_eq!(v.len(), 1);
+        assert_eq!(v[0]["hash"], "a1b2c3d");
+        assert_eq!(v[0]["author"], "Ada");
+        assert_eq!(v[0]["at"], 1795000000);
+        assert_eq!(v[0]["subject"], "Fix: the fan | boost");
+        assert!(parse_log("").is_empty());
+    }
+
+    #[test]
+    fn only_absolute_git_folders_at_most_ten() {
+        let repo = std::env::current_dir().unwrap().parent().unwrap().to_string_lossy().to_string(); // the Agentpet repo
+        let rel = "src".to_string();
+        let no_git = std::env::temp_dir().to_string_lossy().to_string();
+        let got = git_folders(&[repo.clone(), repo.clone(), rel, no_git, "C:/does/not/exist".into()]);
+        assert_eq!(got, vec![repo.clone()]);
+        assert_eq!(git_folders(&vec![repo; 15]).len(), 1); // repeats count once
+    }
+}

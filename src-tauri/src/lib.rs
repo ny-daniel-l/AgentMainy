@@ -248,6 +248,27 @@ fn is_safe_warp_url(url: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '/' | '-'))
 }
 
+/// Type one line into an agent's terminal and press Enter (the Agents page's
+/// Message). Only when its own console is in front; else an error, nothing typed.
+#[tauri::command]
+async fn send_to_agent(target: String, text: String) -> Result<(), String> {
+    dlog(&format!("send_to_agent: target={target} chars={}", text.chars().count()));
+    #[cfg(windows)]
+    {
+        if !target.starts_with("hwnd:") {
+            return Err("No terminal known for this agent".into());
+        }
+        tauri::async_runtime::spawn_blocking(move || crate::winfocus::send_line(&target, &text))
+            .await
+            .map_err(|e| e.to_string())?
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (target, text);
+        Err("Messaging an agent works on Windows only".into())
+    }
+}
+
 #[tauri::command]
 fn focus_terminal(program: String, focus_url: String) {
     dlog(&format!("focus_terminal: program={program} url={focus_url}"));
@@ -478,6 +499,8 @@ pub fn run() {
             focus_terminal,
             limits::get_limits,
             limits::get_github,
+            limits::git_recent,
+            send_to_agent,
             transcript::rescan_claude_usage,
             list_open_ais,
             resolve_approval,
