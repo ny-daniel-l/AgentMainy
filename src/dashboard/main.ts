@@ -8,6 +8,7 @@ import { h, mount } from "./atoms/h";
 import { pill } from "./atoms/badge";
 import { overviewPage } from "./pages/overview";
 import { teamPage } from "./pages/team";
+import { agentsPage } from "./pages/agents";
 import { radarPage } from "./pages/radar";
 import { housePage } from "./pages/house";
 import { clockPage } from "./pages/clock";
@@ -22,11 +23,12 @@ import { peopleHome } from "./services/home-model";
 import { startRadar } from "./services/radar";
 import { ACCENTS, onSettings, settings, type Settings } from "./services/settings";
 
-const PAGES: DashPage[] = [overviewPage, teamPage, radarPage, housePage, clockPage, networkPage, serverPage, controlPage, settingsPage];
+const PAGES: DashPage[] = [overviewPage, agentsPage, teamPage, radarPage, housePage, clockPage, networkPage, serverPage, controlPage, settingsPage];
 
 // Each page answers one question.
 const HEADINGS: Record<string, [string, string]> = {
   overview: ["Overview", "Your agents, your home and your pet at a glance"],
+  agents: ["Agents", "What your agents are doing and how much you have left"],
   team: ["Team", "A whole team of Claude Code agents on one project, powered by UltraClaude"],
   radar: ["Radar", "Who and what is home right now"],
   house: ["House", "Is the door locked, what is running"],

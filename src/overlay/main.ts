@@ -16,6 +16,8 @@ import * as reactive from "../pet/reactive";
 import * as projectpets from "../pet/projectpets";
 import * as dock from "./dock";
 import { agentIconUrl, uiIcon } from "../shared/icons";
+import { limitAlerts, type AlertState } from "../agents/limit-alerts";
+import { limitRows, type LimitsJson } from "../dashboard/services/agents-model";
 
 // Which project THIS pet window represents. `null` = the main window (the
 // default single pet). Split-pet spawns extra windows with `?project=<id>`.
@@ -421,6 +423,7 @@ async function refreshLimits() {
   }
   limitsEl.replaceChildren(...rows);
   limitsEl.hidden = rows.length === 0;
+  if (IS_MAIN && data) warnLimits(data);
   openBtn.hidden = limitsEl.hidden;
 }
 
@@ -477,6 +480,17 @@ function setOpenList(open: boolean) {
   }
 }
 openBtn.onclick = () => setOpenList(openList.hidden);
+/** A notification at 80 % and 95 % of a limit and when it is back (once each; toggle on Agents & alerts). */
+function warnLimits(data: Limits) {
+  // not ready to notify yet (startup): don't mark anything as warned, so it fires on a later check
+  if (!notifyReady) return;
+  let prev: AlertState = {};
+  try { prev = JSON.parse(localStorage.getItem("ap_limit_alerts") || "{}"); } catch {}
+  const { state, alerts } = limitAlerts(prev, limitRows(data as LimitsJson));
+  localStorage.setItem("ap_limit_alerts", JSON.stringify(state));
+  if (localStorage.getItem("ap_notify") === "0" || localStorage.getItem("ap_notify_limits") === "0") return;
+  for (const a of alerts) { try { sendNotification(a); } catch {} }
+}
 let lastLimitsAt = 0;
 function refreshLimitsSoon() {
   // Agent events arrive in bursts; one refresh per 5s is live enough.

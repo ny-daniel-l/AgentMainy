@@ -1188,6 +1188,11 @@ function initNotify() {
   const box = document.getElementById("notify") as HTMLInputElement;
   box.checked = localStorage.getItem("ap_notify") !== "0";
   box.addEventListener("change", () => localStorage.setItem("ap_notify", box.checked ? "1" : "0"));
+  const limitsBox = document.getElementById("notify-limits") as HTMLInputElement | null;
+  if (limitsBox) {
+    limitsBox.checked = localStorage.getItem("ap_notify_limits") !== "0";
+    limitsBox.addEventListener("change", () => localStorage.setItem("ap_notify_limits", limitsBox.checked ? "1" : "0"));
+  }
   // Per-event sound toggles (mac SoundSettings); legacy ap_sound seeds both.
   const legacyOff = localStorage.getItem("ap_sound") === "0";
   for (const ev of ["done", "waiting"] as const) {

@@ -18,6 +18,8 @@ export interface Settings {
   accent: Accent;
   reduceMotion: boolean;
   startPage: string;
+  agentsState: "all" | "working" | "waiting" | "done";  // Agents page filter
+  agentsProject: string;      // "" = every project
 }
 
 export const DEFAULTS: Settings = {
@@ -34,6 +36,8 @@ export const DEFAULTS: Settings = {
   accent: "violet",
   reduceMotion: false,
   startPage: "overview",
+  agentsState: "all",
+  agentsProject: "",
 };
 
 const KEY = "am_settings";

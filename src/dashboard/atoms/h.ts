@@ -76,8 +76,14 @@ function sameKind(a: Node, b: Node): boolean {
 function patchChildren(parent: Node, fresh: Node[]) {
   for (let i = 0; i < fresh.length; i++) {
     const want = fresh[i];
-    const have = parent.childNodes[i];
+    let have: Node | undefined = parent.childNodes[i];
     if (have === want) continue;            // a node kept across renders (e.g. a canvas)
+    // a keyed list that changed order: move the node with this data-id here instead of replacing it
+    const id = have && !sameKind(have, want) && want instanceof Element ? want.getAttribute("data-id") : null;
+    if (id !== null) {
+      const match = [...parent.childNodes].slice(i + 1).find((n) => n instanceof Element && n.getAttribute("data-id") === id && sameKind(n, want));
+      if (match) { parent.insertBefore(match, have!); have = match; }
+    }
     if (!have) parent.appendChild(want);
     else if (sameKind(have, want)) patchNode(have, want);
     else parent.replaceChild(want, have);

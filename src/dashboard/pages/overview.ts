@@ -85,7 +85,7 @@ function render() {
       stat("tokens today", tokens.toLocaleString(), { icon: "pet", tone: "info" }),
     ),
     h("div", { class: "grid" },
-      agentsPanel({ wide: true, max: 6 }),
+      agentsPanel({ wide: true, max: 5 }),
       radarCard(),
       homeSummary(goTo),
       petPanel(goTo),

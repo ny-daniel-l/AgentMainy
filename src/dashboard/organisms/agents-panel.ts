@@ -9,6 +9,8 @@ import { empty } from "../molecules/empty";
 import { agentIconUrl } from "../../shared/icons";
 import { agentLabel, basename, type Session } from "../../agents/state";
 import { sessions } from "../services/sessions";
+import { button } from "../atoms/button";
+import { goTo } from "../pages/page";
 
 function elapsed(since: number): string {
   const s = Math.max(0, Math.round((Date.now() - since) / 1000));
@@ -34,7 +36,8 @@ function agentRow(s: Session): HTMLElement {
 export function agentsPanel(opts: { max?: number; wide?: boolean } = {}): HTMLElement {
   const list = sessions();
   return card(
-    { title: "Agents", icon: "agents", wide: opts.wide, aside: h("span", { class: "count" }, String(list.length)) },
+    { title: "Agents", icon: "agents", wide: opts.wide,
+      aside: h("span", { class: "trail-stack" }, h("span", { class: "count" }, String(list.length)), button("Open", () => goTo("agents"), { icon: "agents" })) },
     list.length
       ? rows(list.map(agentRow), opts.max ?? 8)
       : empty("No agent is running. Start Claude Code, Codex, Cursor… and it shows up here.", { icon: "agents" }),

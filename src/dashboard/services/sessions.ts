@@ -14,6 +14,13 @@ listen<string>("agent-end", (e) => { store.remove(e.payload); changed(); });
 listen<Session>("session-snapshot", (e) => { store.seed(e.payload); changed(); });
 listen<string>("session-dismiss", (e) => { store.removeKey(e.payload); changed(); });
 listen("sessions-clear", () => { store.clear(); changed(); });
+// approval gate: a parked tool call waits for Allow / Deny (the Agents page shows it too)
+listen<{ id: string; session: string; tool: string; summary: string }>("agent-approval", (e) => {
+  const p = e.payload;
+  store.setApproval(p.session, { id: p.id, tool: p.tool, summary: p.summary });
+  changed();
+});
+listen<{ id: string; session: string }>("agent-approval-resolved", (e) => { store.clearApproval(e.payload.session); changed(); });
 emit("sessions-request", null);
 
 /** Open agent chats, busiest first (working, waiting, done, registered). */

@@ -567,3 +567,67 @@ body.dashboard .page .group:has(> .gcard.about-hero:only-child) { text-align: ce
 body.dashboard .star-btn { margin: 0 auto; }
 body.dashboard .page .group:has(.star-btn) { text-align: center; }
 body.dashboard .star-btn .ui-ic { display: inline-flex; width: 15px; height: 15px; color: #fbbf24; }
+
+/* ---- Agents page (#32) ---------------------------------------------------- */
+#page-agents .agents-grid { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); align-items: stretch; grid-auto-flow: dense; }
+.dashboard .agents-filter { flex-wrap: wrap; gap: 10px; }
+.dashboard .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.dashboard .chip { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--am-line); background: rgba(255, 255, 255, 0.04);
+  color: var(--am-sec); font: inherit; font-size: 12px; cursor: pointer; }
+.dashboard .chip.on, .dashboard .chip:hover { color: var(--am-txt); border-color: var(--am-accent); }
+.dashboard .agent-rows { display: flex; flex-direction: column; }
+.dashboard .agent-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; gap: 12px; align-items: center;
+  padding: 10px 4px; border-top: 1px solid rgba(255, 255, 255, 0.05); }
+.dashboard .agent-row:first-child { border-top: 0; }
+.dashboard .agent-row .agent-ic { width: 26px; height: 26px; border-radius: 7px; background: #fff; padding: 2px; }
+.dashboard .agent-ic.tiny { width: 16px; height: 16px; border-radius: 4px; padding: 1px; background: #fff; vertical-align: -3px; margin-right: 6px; }
+.dashboard .agent-main { min-width: 0; }
+.dashboard .agent-title { font-weight: 600; font-size: 13.5px; display: flex; gap: 8px; align-items: center; overflow: hidden; }
+.dashboard .agent-sub, .dashboard .agent-live { font-size: 12px; color: var(--am-sec); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard .agent-live { font-style: italic; }
+.dashboard .agent-ap { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; padding: 6px 8px; border-radius: 8px;
+  background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.25); font-size: 12px; }
+.dashboard .agent-side { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font-size: 11.5px; }
+.dashboard .agent-actions { display: flex; gap: 6px; }
+.dashboard .team-pill { cursor: pointer; border: 0; font: inherit; }
+.dashboard .agent-msg { grid-column: 2 / -1; display: flex; align-items: center; gap: 10px; }
+.dashboard .agent-msg .msg-field { flex: 1; padding: 6px 10px; font-size: 13px; }
+.dashboard .today-commits { margin-top: 12px; }
+.dashboard .commit-repos { display: flex; flex-direction: column; gap: 10px; }
+.dashboard .commit-repo-name { font-weight: 650; font-size: 12.5px; margin-bottom: 3px; }
+.dashboard .commit { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; font-size: 12px; padding: 2px 0; }
+.dashboard .commit code { color: var(--am-accent); font-size: 11.5px; }
+.dashboard .commit-subject { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard .limits { display: flex; flex-direction: column; gap: 14px; }
+.dashboard .limit-name { font-weight: 650; font-size: 13px; margin-bottom: 6px; }
+.dashboard .limit-meter { margin-bottom: 8px; }
+.dashboard .limit-head { display: flex; justify-content: space-between; font-size: 12px; color: var(--am-sec); margin-bottom: 4px; }
+.dashboard .limit-head b { color: var(--am-txt); }
+.dashboard .limit-meter.t-warn .meter-fill { background: #fbbf24; }
+.dashboard .limit-meter.t-bad .meter-fill { background: #f87171; }
+.dashboard .stat-grid.two { grid-template-columns: 1fr 1fr; }
+.dashboard .mini-stat { display: flex; flex-direction: column; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid var(--am-line); }
+.dashboard .mini-stat b { font-size: 18px; }
+.dashboard .mini-stat span { font-size: 12px; color: var(--am-sec); }
+.dashboard .day-bars svg { width: 100%; height: auto; display: block; }
+.dashboard .day-bars .bar { fill: var(--am-accent); }
+.dashboard .day-bars .hit { fill: transparent; }
+.dashboard .day-bars .hit:hover + .bar, .dashboard .day-bars g:hover .bar { fill: var(--am-accent-2, #3fa8ff); }
+.dashboard .day-bars .base { stroke: rgba(255, 255, 255, 0.15); }
+.dashboard .day-bars text { fill: var(--am-sec); font-size: 9px; }
+.dashboard .hbars { display: flex; flex-direction: column; gap: 6px; }
+.dashboard .hbar { display: grid; grid-template-columns: minmax(0, 1fr) 1.4fr 52px; gap: 10px; align-items: center; font-size: 12.5px; }
+.dashboard .hbar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard .hbar-track { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.dashboard .hbar-fill { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--am-accent), var(--am-accent-2, #3fa8ff)); }
+.dashboard .hbar-value { text-align: right; color: var(--am-sec); }
+.dashboard .gh-sum { margin: 0 0 8px; font-size: 12.5px; color: var(--am-sec); }
+.dashboard .gh-sum b { color: var(--am-txt); }
+.dashboard .gh-heat svg { width: 100%; height: auto; display: block; margin-bottom: 8px; }
+.dashboard .gh-heat text { fill: var(--am-sec); font-size: 8px; }
+.dashboard .gh-heat .c0 { fill: rgba(255, 255, 255, 0.07); }
+.dashboard .gh-heat .c1 { fill: #3b3580; }
+.dashboard .gh-heat .c2 { fill: #5a4fc4; }
+.dashboard .gh-heat .c3 { fill: #7c6cff; }
+.dashboard .gh-heat .c4 { fill: #3fa8ff; }
+@media (max-width: 980px) { .dashboard .agent-row { grid-template-columns: 28px minmax(0, 1fr) auto; } .dashboard .agent-actions { grid-column: 2 / -1; } }
