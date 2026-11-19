@@ -70,6 +70,8 @@ let hovering = false;
 let dragging = false;
 let hoverTimer: number | undefined;
 let petX = 0;
+let panelAt: number | null = null; // the open panel's left edge, fixed while it is open
+let panelW = 0;
 let gh: Github | null | undefined; // undefined = not fetched yet
 const targets = new Map<string, Session>(); // data-key -> session, for click-to-focus
 const shown = new WeakMap<HTMLElement, string>();
@@ -450,7 +452,7 @@ function setExpanded(v: boolean, asFull = false) {
   // out in its current layout instead of flashing the other one.
   if (v) document.body.classList.toggle("dk-full", full);
   if (v) {
-    if (!wasOpen) { settle(); pet.fidget(3); } // wave hello once on the way out
+    if (!wasOpen) { settle(); pet.fidget(3); panelAt = null; } // wave hello once on the way out; place the panel anew
     refresh();
     // GitHub only shows in the full tab , fetch it then, not on every hover.
     if (full && gh === undefined) {
@@ -490,7 +492,15 @@ function update() {
   peek.style.left = right ? `${sl + sw + 4}px` : "";
   peek.style.right = right ? "" : `${innerWidth - sl + 4}px`;
   const pw = panel.offsetWidth;
-  panel.style.left = `${Math.max(8, Math.min(innerWidth - pw - 8, right ? sl + sw + 8 : sl - pw - 8))}px`;
+  const want = Math.max(8, Math.min(innerWidth - pw - 8, right ? sl + sw + 8 : sl - pw - 8));
+  // An open panel stays put: the pet's animation frames shift its sprite box, and
+  // the panel must not slide along with them. Anchored again when it opens, changes
+  // width (hover -> full tab), the pet is dragged, or it would leave the screen.
+  if (!expanded || dragging || panelAt === null || pw !== panelW || panelAt + pw > innerWidth - 8) {
+    panelAt = want;
+    panelW = pw;
+  }
+  panel.style.left = `${panelAt}px`;
   onLayout();
 }
 
@@ -609,7 +619,7 @@ export function init(o: {
     pinned = false;
     setExpanded(hovering, false); // drop to compact if still hovered, else shut
   });
-  window.addEventListener("resize", () => { setPetX(savedX() * (innerWidth - canvas.clientWidth)); update(); });
+  window.addEventListener("resize", () => { setPetX(savedX() * (innerWidth - canvas.clientWidth)); panelAt = null; update(); });
   behave();
 }
 
