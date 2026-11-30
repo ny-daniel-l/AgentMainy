@@ -258,9 +258,11 @@ async fn send_to_agent(target: String, text: String) -> Result<(), String> {
         if !target.starts_with("hwnd:") {
             return Err("No terminal known for this agent".into());
         }
-        tauri::async_runtime::spawn_blocking(move || crate::winfocus::send_line(&target, &text))
+        let r = tauri::async_runtime::spawn_blocking(move || crate::winfocus::send_line(&target, &text))
             .await
-            .map_err(|e| e.to_string())?
+            .map_err(|e| e.to_string())?;
+        dlog(&format!("send_to_agent: {r:?}"));
+        r
     }
     #[cfg(not(windows))]
     {

@@ -12,7 +12,7 @@ use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
-    keybd_event, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP,
+    keybd_event, GetAsyncKeyState, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP,
     KEYEVENTF_UNICODE, VK_MENU, VK_RETURN,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -196,6 +196,13 @@ fn class_name(h: HWND) -> String {
     String::from_utf16_lossy(&buf[..n.max(0) as usize])
 }
 
+/// Whether the foreground window belongs to this process (the dashboard or pet).
+fn own_foreground() -> bool {
+    let mut pid = 0u32;
+    unsafe { GetWindowThreadProcessId(GetForegroundWindow(), &mut pid) };
+    pid == std::process::id()
+}
+
 /// Restore and bring a top-level window to the foreground. Windows refuses a
 /// foreground change from a background process, so we lift the lock with a
 /// synthetic Alt tap, then BringWindowToTop + SetForegroundWindow, and fall back
@@ -211,8 +218,13 @@ fn raise(hwnd: HWND) {
         } else {
             ShowWindow(hwnd, SW_SHOW);
         }
-        keybd_event(VK_MENU as u8, 0, 0, 0);
-        keybd_event(VK_MENU as u8, 0, KEYEVENTF_KEYUP, 0);
+        // The lock only binds background processes. When our own window is in
+        // front, the Alt tap would land in it as a key message, and tao deadlocks
+        // if focus leaves a window while it handles one (#56).
+        if !own_foreground() {
+            keybd_event(VK_MENU as u8, 0, 0, 0);
+            keybd_event(VK_MENU as u8, 0, KEYEVENTF_KEYUP, 0);
+        }
         BringWindowToTop(hwnd);
         let ok = SetForegroundWindow(hwnd);
         if ok == 0 {
@@ -362,6 +374,16 @@ pub fn focus(target: &str) -> Option<(isize, bool)> {
 pub fn send_line(target: &str, text: &str) -> Result<(), String> {
     use windows_sys::Win32::UI::WindowsAndMessaging::GA_ROOT;
     let text = check_message(text)?;
+    // tao (the window layer) holds a lock while it handles a key message and
+    // peeks the queue; a focus change arriving then re-enters it and the whole
+    // app hangs (#56). The Enter that sent this is still on its way up, so
+    // wait until it is released and handled before taking focus away.
+    // shortcut: works around tao 0.35.3 (newest for our Tauri) KEY_EVENT_BUILDERS re-entrancy, drop when tao fixes it.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    while unsafe { GetAsyncKeyState(VK_RETURN as i32) } < 0 && std::time::Instant::now() < deadline {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    std::thread::sleep(std::time::Duration::from_millis(100));
     let Some((hwnd, exact)) = focus(target) else {
         return Err("No terminal window known for this agent, nothing typed".into());
     };
