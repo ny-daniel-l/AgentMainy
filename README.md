@@ -1,10 +1,7 @@
 <div align="center">
 
-<img src="public/appicon.png" width="104" alt="AgentMainy" />
+<img src="docs/readme/banner.svg" width="100%" alt="AgentMainy: your desktop pet, your AI agent team and your home, in one place. A presence radar sweeps beside the name." />
 
-# AgentMainy
-
-### Your desktop pet, your AI agent team and your home, in one place.
 
 A pet that lives on your taskbar and reacts live to every AI coding agent you run,
 a dashboard that starts a whole **team of Claude Code agents** on any project,
@@ -31,7 +28,7 @@ a **presence radar** of your home, and control over the **Raspberry Pi** that ru
 
 </div>
 
----
+<p align="center"><img src="docs/readme/divider.svg" width="100%" alt="" /></p>
 
 ## ✨ What it does
 
@@ -78,6 +75,8 @@ updates with live progress, restart and shutdown.
 <td align="center"><b>Pi control</b>: fan, power and updates for the Raspberry Pi</td>
 </tr>
 </table>
+
+<p align="center"><img src="docs/readme/divider.svg" width="100%" alt="" /></p>
 
 ## 📡 The radar
 
@@ -168,6 +167,8 @@ Updates for Home Assistant, the OS and add-ons show **installed → latest**,
 release notes, and a **progress bar** while they install, even across the
 restart a Core update needs. The Home Assistant side is in
 [`home-assistant/`](home-assistant).
+
+<p align="center"><img src="docs/readme/divider.svg" width="100%" alt="" /></p>
 
 ## 🚀 Quick start
 
@@ -263,6 +264,8 @@ reads hooks when a session starts).
 
 </details>
 
+<p align="center"><img src="docs/readme/divider.svg" width="100%" alt="" /></p>
+
 ## 🧩 How it works
 
 ```mermaid
@@ -327,6 +330,8 @@ The same program is also a small CLI, handy for scripts and for other agents:
 
 A ready-made Claude Code skill for these lives in [`skill/`](skill/SKILL.md).
 
+<p align="center"><img src="docs/readme/divider.svg" width="100%" alt="" /></p>
+
 ## 🔒 Privacy
 
 - The event server, the team engine and the Home Assistant connection run
@@ -358,3 +363,5 @@ Anthropic, Home Assistant or Raspberry Pi.
 ## 📄 License
 
 [MIT](LICENSE) © ny-daniel-l, with the original copyrights of AgentPet and UltraClaude.
+
+<p align="center"><img src="docs/readme/footer.svg" width="60%" alt="Paw prints walking across: made with paws and tokens" /></p>
