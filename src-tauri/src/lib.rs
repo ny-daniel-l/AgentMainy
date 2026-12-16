@@ -1,6 +1,7 @@
 pub mod agents;
 pub mod platform;
 pub mod team;
+mod engine_update;
 // Flat re-exports keep the historic `crate::hooks` / `agentpet_lib::cli` paths.
 pub use agents::{cli, hooks, limits, orch, server, statemap, transcript};
 #[cfg(windows)]
@@ -502,6 +503,7 @@ pub fn run() {
             limits::get_limits,
             limits::get_github,
             limits::git_recent,
+            limits::ha_agents,
             send_to_agent,
             transcript::rescan_claude_usage,
             list_open_ais,
@@ -516,6 +518,11 @@ pub fn run() {
             set_hit_rect,
             dock_drop,
             team::team_open,
+            team::team_window,
+            team::team_view,
+            team::team_view_hide,
+            engine_update::engine_check,
+            engine_update::engine_update,
             team::team_status,
             team::team_stop
         ])

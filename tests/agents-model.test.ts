@@ -80,3 +80,19 @@ test("an unreadable reset time keeps the use and drops the reset text", () => {
   const [r] = m.limitRows({ claude: { main: { used: 50, resets: "soon" }, sub: null, main_label: "5-hour", sub_label: "Weekly" } }, now);
   assert.deepEqual([r.main!.pct, r.main!.resetsIn], [50, ""]);
 });
+
+test("agentsSensor: kinds, states, fullest limit; no project, title or path leaks", () => {
+  const sess = (agent: string, state: string) => ({ agent, state, session: "abc123", project: "C:\code\secret-app", live: "Editing secret.ts", title: "Fix secret", tool: "Edit", updatedAt: now, stateSince: now, terminalProgram: "wt", terminalFocusUrl: "hwnd:1" });
+  const list = [sess("claude", "working"), sess("codex", "waiting"), sess("gemini", "done"), ...Array.from({ length: 7 }, () => sess("claude", "registered"))];
+  const out = m.agentsSensor(list, full, 1234, now);
+  assert.equal(out.state, 10);
+  assert.equal(out.attributes.agents.length, 8);
+  assert.deepEqual(out.attributes.agents.slice(0, 3), [{ kind: "claude", state: "busy" }, { kind: "codex", state: "waiting" }, { kind: "gemini", state: "idle" }]);
+  assert.deepEqual(out.attributes.limit, { kind: "copilot", label: "Monthly chat", used: 96 });
+  assert.equal(out.attributes.tokens_today, 1234);
+  assert.equal(out.attributes.accent, "#22e1ff");
+  assert.equal(m.agentsSensor([], null, 0, now, "#7c6cff").attributes.accent, "#7c6cff");
+  assert.equal(out.attributes.updated, new Date(now).toISOString());
+  assert.doesNotMatch(JSON.stringify(out), /secret|abc123|hwnd|Edit/);
+  assert.equal(m.agentsSensor([], null, 0, now).attributes.limit, null);
+});

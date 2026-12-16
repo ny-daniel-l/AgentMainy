@@ -159,6 +159,13 @@ class HomeAssistant {
     if (!r.success) throw new Error(r.error?.message ?? "Service call failed");
   }
 
+  /** A Supervisor API call through Home Assistant (admin tokens only), e.g. supervisor("/addons/x/info"). */
+  async supervisor(endpoint: string, method: "get" | "post" = "get", data?: Record<string, unknown>): Promise<any> {
+    const r = await this.send({ type: "supervisor/api", endpoint, method, ...(data ? { data } : {}) });
+    if (!r.success) throw new Error(r.error?.message ?? "Supervisor call failed");
+    return r.result;
+  }
+
   /** Numeric history of `entityId` over the last `hours`, oldest first. */
   /** Every recorded state of some entities, oldest first: { id: [{ t, s }] }. */
   async stateHistory(entityIds: string[], hours: number): Promise<Record<string, { t: number; s: string }[]>> {

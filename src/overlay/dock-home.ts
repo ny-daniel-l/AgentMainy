@@ -11,6 +11,7 @@ import { contacts } from "../dashboard/services/radar-model";
 import { aliases } from "../dashboard/services/aliases";
 import { RadarScope, scopeOptions } from "../dashboard/organisms/radar-scope";
 import { formatTemp, settings } from "../dashboard/services/settings";
+import { startAgentsPush } from "../dashboard/services/agents-push";
 
 let info: HTMLElement;
 let scope: RadarScope | undefined;
@@ -44,6 +45,7 @@ export function initHome(section: HTMLElement) {
   scope = new RadarScope(canvas, scopeOptions({ mini: true, labels: false }));
   const cfg = haConfig();
   if (cfg) ha.connect(cfg).catch(() => {}); // keeps retrying in the background
+  startAgentsPush(); // the agents' status for the Pi's mini display
   let queued = false;
   ha.onChange(() => {
     if (queued || !open) return;

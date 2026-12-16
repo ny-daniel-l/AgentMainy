@@ -76,7 +76,7 @@ function render() {
         },
         onSend: (s: Session, text: string) => { void send(s, text); },
       }),
-      limitsCard(rows),
+      limitsCard(rows, s.look === "hud"),
       tokensCard(),
       githubCard(githubData(), commitsData()),
       todayCard(todayRuns(history.list()), goTo),

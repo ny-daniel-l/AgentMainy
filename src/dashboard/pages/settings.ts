@@ -10,7 +10,7 @@ import { settingRow } from "../molecules/setting-row";
 import { toast } from "../molecules/toast";
 import { ha, haConfig, normalizeUrl, saveHaConfig } from "../services/home-assistant";
 import { clearLog } from "../services/radar";
-import { ACCENTS, RADAR_COLORS, onSettings, resetSettings, settings, updateSettings, type Accent, type RadarColor } from "../services/settings";
+import { ACCENTS, RADAR_COLORS, onSettings, resetSettings, settings, updateSettings, type Accent, type Look, type RadarColor } from "../services/settings";
 import type { DashPage } from "./page";
 
 let root: HTMLElement;
@@ -112,11 +112,15 @@ function appearanceCard(): HTMLElement {
     onchange: (e: Event) => updateSettings({ startPage: (e.currentTarget as HTMLSelectElement).value }) },
     ...PAGES.map(([v, label]) => h("option", { value: v, selected: v === s.startPage }, label)));
   return card({ title: "Appearance", icon: "gear" },
+    settingRow("Look", "HUD: glass panels, a tech grid and glowing numbers.", segmented<Look>([{ value: "hud", label: "HUD" }, { value: "classic", label: "Classic" }], s.look,
+      // the HUD is designed around cyan: switch to it unless you picked your own accent
+      (look) => updateSettings(look === "hud" && s.accent === "violet" ? { look, accent: "cyan" } : { look }), "Look")),
     settingRow("Accent", "",
       h("div", { class: "swatches" }, ...(Object.keys(ACCENTS) as Accent[]).map((a) => h("button", {
         type: "button", class: `swatch${a === s.accent ? " on" : ""}`, style: `--sw:linear-gradient(135deg, ${ACCENTS[a][0]}, ${ACCENTS[a][1]})`, title: a, "aria-label": a, "aria-pressed": String(a === s.accent),
         onclick: () => updateSettings({ accent: a }) })))),
     settingRow("Reduce motion", "No sweeping beam, no animations.", toggle(s.reduceMotion, (on) => updateSettings({ reduceMotion: on }), "Reduce motion")),
+    settingRow("UI sounds", "A quiet blip when you switch pages or an action works or fails.", toggle(s.uiSounds, (on) => updateSettings({ uiSounds: on }), "UI sounds")),
     settingRow("Start on", "The page the dashboard opens on.", start),
     h("div", { class: "row-actions" }, confirmButton("Reset these settings", "Click again to reset", () => { resetSettings(); toast("Settings reset", "info"); })),
   );

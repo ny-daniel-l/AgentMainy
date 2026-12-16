@@ -20,12 +20,14 @@ command_line:
       unique_id: pi_fan
       icon: mdi:fan
       scan_interval: 10
+      # the fan's hwmon number changes between boots: find it by name
       command: >-
+        F=$(dirname $(grep -l pwmfan /sys/class/hwmon/hwmon*/name | head -n1));
         printf '{"level":%s,"rpm":%s,"pwm":%s,"temp":%s}'
-        $(cat /sys/class/thermal/cooling_device0/cur_state)
-        $(cat /sys/class/hwmon/hwmon1/fan1_input)
-        $(cat /sys/class/hwmon/hwmon1/pwm1)
-        $(cat /sys/class/thermal/thermal_zone0/temp)
+        "$(cat /sys/class/thermal/cooling_device0/cur_state)"
+        "$(cat $F/fan1_input)"
+        "$(cat $F/pwm1)"
+        "$(cat /sys/class/thermal/thermal_zone0/temp)"
       value_template: "{{ value_json.level }}"
       json_attributes: [rpm, pwm, temp]
   - sensor:

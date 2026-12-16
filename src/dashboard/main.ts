@@ -5,6 +5,9 @@
 import "./pages/original"; // the original AgentPet pages: run their setup on import
 import { listen } from "@tauri-apps/api/event";
 import { h, mount } from "./atoms/h";
+import "./organisms/palette"; // Ctrl+K
+import "./organisms/ambient"; // HUD glow that follows agent activity
+import "./organisms/boot"; // HUD boot, once per start
 import { pill } from "./atoms/badge";
 import { overviewPage } from "./pages/overview";
 import { teamPage } from "./pages/team";
@@ -15,6 +18,7 @@ import { clockPage } from "./pages/clock";
 import { networkPage } from "./pages/network";
 import { serverPage } from "./pages/server";
 import { controlPage } from "./pages/control";
+import { displayPage } from "./pages/display";
 import { settingsPage } from "./pages/settings";
 import { goTo, type DashPage } from "./pages/page";
 import { counts, onSessions } from "./services/sessions";
@@ -23,7 +27,7 @@ import { peopleHome } from "./services/home-model";
 import { startRadar } from "./services/radar";
 import { ACCENTS, onSettings, settings, type Settings } from "./services/settings";
 
-const PAGES: DashPage[] = [overviewPage, agentsPage, teamPage, radarPage, housePage, clockPage, networkPage, serverPage, controlPage, settingsPage];
+const PAGES: DashPage[] = [overviewPage, agentsPage, teamPage, radarPage, housePage, clockPage, networkPage, serverPage, controlPage, displayPage, settingsPage];
 
 // Each page answers one question.
 const HEADINGS: Record<string, [string, string]> = {
@@ -35,6 +39,7 @@ const HEADINGS: Record<string, [string, string]> = {
   clock: ["Clock", "Timers and alarm clocks"],
   network: ["Network", "Is the internet up, what is connected"],
   server: ["Server", "Is the Raspberry Pi healthy"],
+  display: ["Mini display", "Choose and arrange what the Pi's 3.5 inch screen shows"],
   control: ["Pi control", "Fan, power and maintenance for the Raspberry Pi"],
   settings: ["Settings", "Home Assistant, radar, server and appearance"],
   pet: ["Pet", "Pick, import or create your pet"],
@@ -89,6 +94,7 @@ function applyLook(s: Settings) {
   document.body.style.setProperty("--am-accent", a);
   document.body.style.setProperty("--am-accent-2", b);
   document.body.classList.toggle("reduce-motion", s.reduceMotion);
+  if (document.body.dataset.theme !== s.look) document.body.dataset.theme = s.look;
 }
 
 // The original tab handler (pages/original.ts) toggles .page.sel; this runs after it.

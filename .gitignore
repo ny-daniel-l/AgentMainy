@@ -15,3 +15,6 @@ engine/ultraclaude/node_modules/
 .env
 # generation logs (links to uploaded reference images)
 art/**/fal_manifest.jsonl
+
+# python bytecode (Home Assistant add-ons)
+__pycache__/
