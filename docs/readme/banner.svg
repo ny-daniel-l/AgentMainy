@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 400" width="1200" height="400" role="img" aria-label="AgentMainy: your desktop pet, your AI agent team and your home, in one place">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d0b1f"/>
+      <stop offset="1" stop-color="#1a1240"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="600" y2="0" gradientUnits="userSpaceOnUse" spreadMethod="reflect">
+      <stop offset="0" stop-color="#a99bff"/>
+      <stop offset=".5" stop-color="#7c6cff"/>
+      <stop offset="1" stop-color="#3fa8ff"/>
+      <animate attributeName="x1" values="0;600;0" dur="8s" repeatCount="indefinite"/>
+      <animate attributeName="x2" values="600;1200;600" dur="8s" repeatCount="indefinite"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8f7cff"/>
+      <stop offset="1" stop-color="#5b4be0"/>
+    </linearGradient>
+    <radialGradient id="scope" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#3dff9a" stop-opacity=".10"/>
+      <stop offset="1" stop-color="#3dff9a" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#ffffff" stroke-opacity=".035"/>
+    </pattern>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="card"><rect width="1200" height="400" rx="24"/></clipPath>
+  </defs>
+
+  <style>
+    text { font-family: 'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif; }
+    .mono, .mono text { font-family: ui-monospace, 'Cascadia Code', Consolas, monospace; }
+    .sweep { transform-box: view-box; transform-origin: 930px 200px; animation: spin 4s linear infinite; }
+    .blip { opacity: .15; animation: blip 4s linear infinite; }
+    .new { fill: #ffb547; }
+    .pet { animation: bob 2.4s ease-in-out infinite alternate; }
+    .dot { animation: pulse 1.6s ease-in-out infinite; }
+    .star { animation: twinkle 3s ease-in-out infinite; }
+    .w { opacity: 0; animation: word 10s ease-in-out infinite; }
+    .cursor { animation: blink 1s steps(1) infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes blip { 0% { opacity: 1; } 70% { opacity: .2; } 100% { opacity: .15; } }
+    @keyframes bob { from { transform: translateY(0); } to { transform: translateY(-7px); } }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+    @keyframes twinkle { 0%, 100% { opacity: .1; } 50% { opacity: .7; } }
+    @keyframes word { 0% { opacity: 0; transform: translateY(8px); } 4%, 17% { opacity: 1; transform: translateY(0); } 21%, 100% { opacity: 0; transform: translateY(-8px); } }
+    @keyframes blink { 50% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+      * { animation: none !important; }
+      .blip { opacity: .9; }
+      .w1 { opacity: 1; }
+    }
+  </style>
+
+  <g clip-path="url(#card)">
+    <rect width="1200" height="400" fill="url(#bg)"/>
+    <rect width="1200" height="400" fill="url(#grid)"/>
+
+    <!-- twinkling dust -->
+    <g fill="#c9c2ff">
+      <circle class="star" cx="60" cy="40" r="1.5"/>
+      <circle class="star" cx="420" cy="60" r="1.2" style="animation-delay:-1s"/>
+      <circle class="star" cx="690" cy="360" r="1.6" style="animation-delay:-2s"/>
+      <circle class="star" cx="300" cy="370" r="1.2" style="animation-delay:-.5s"/>
+      <circle class="star" cx="1150" cy="50" r="1.4" style="animation-delay:-1.5s"/>
+      <circle class="star" cx="720" cy="40" r="1.1" style="animation-delay:-2.5s"/>
+      <circle class="star" cx="1140" cy="350" r="1.3" style="animation-delay:-.8s"/>
+    </g>
+
+    <!-- left: the pet, the name, the pitch -->
+    <g transform="translate(80 92)">
+      <rect width="148" height="30" rx="15" fill="#7c6cff" fill-opacity=".14" stroke="#7c6cff" stroke-opacity=".45"/>
+      <circle class="dot" cx="18" cy="15" r="5" fill="#3dff9a"/>
+      <text x="32" y="20" font-size="14" font-weight="600" fill="#cfc8ff" letter-spacing="1.5">v0.3 · LIVE</text>
+    </g>
+
+    <g class="pet">
+      <rect x="80" y="140" width="76" height="76" rx="20" fill="url(#tile)"/>
+      <g transform="translate(94 155) scale(2)" fill="#fff">
+        <circle cx="5.2" cy="10.2" r="2.1"/><circle cx="9.3" cy="6.4" r="2.2"/>
+        <circle cx="14.7" cy="6.4" r="2.2"/><circle cx="18.8" cy="10.2" r="2.1"/>
+        <path d="M12 10.5c-2.6 0-5.4 2.5-5.4 5 0 1.6 1.2 2.6 2.7 2.6 1 0 1.8-.4 2.7-.4s1.7.4 2.7.4c1.5 0 2.7-1 2.7-2.6 0-2.5-2.8-5-5.4-5z"/>
+      </g>
+    </g>
+    <text x="176" y="206" font-size="80" font-weight="800" fill="url(#title)" letter-spacing="-1">AgentMainy</text>
+
+    <text x="80" y="262" font-size="24" fill="#c4bfe6">Your desktop pet, your AI agent team</text>
+    <text x="80" y="294" font-size="24" fill="#c4bfe6">and your home, in one place.</text>
+
+    <text class="mono" x="80" y="342" font-size="18" fill="#8a84b5">$ watching</text>
+    <g class="mono" font-size="18" font-weight="700">
+      <text class="w w1" x="200" y="342" fill="#ff9d6b">Claude Code</text>
+      <text class="w" x="200" y="342" fill="#3fa8ff" style="animation-delay:2s">Codex</text>
+      <text class="w" x="200" y="342" fill="#3dff9a" style="animation-delay:4s">Gemini CLI</text>
+      <text class="w" x="200" y="342" fill="#a99bff" style="animation-delay:6s">Cursor</text>
+      <text class="w" x="200" y="342" fill="#ffb547" style="animation-delay:8s">your home</text>
+    </g>
+
+    <!-- right: the presence radar -->
+    <circle cx="930" cy="200" r="150" fill="url(#scope)"/>
+    <g fill="none" stroke="#3dff9a" stroke-opacity=".28">
+      <circle cx="930" cy="200" r="50"/>
+      <circle cx="930" cy="200" r="100"/>
+      <circle cx="930" cy="200" r="150" stroke-opacity=".5"/>
+      <path d="M780 200H1080M930 50V350" stroke-opacity=".15"/>
+    </g>
+
+    <g class="sweep" fill="#3dff9a">
+      <path d="M930 200L903.95 52.28A150 150 0 0 1 930 50Z" opacity=".38"/>
+      <path d="M930 200L878.7 59.05A150 150 0 0 1 903.95 52.28Z" opacity=".26"/>
+      <path d="M930 200L855 70.1A150 150 0 0 1 878.7 59.05Z" opacity=".18"/>
+      <path d="M930 200L833.58 85.09A150 150 0 0 1 855 70.1Z" opacity=".12"/>
+      <path d="M930 200L815.09 103.58A150 150 0 0 1 833.58 85.09Z" opacity=".07"/>
+      <path d="M930 200L800.1 125A150 150 0 0 1 815.09 103.58Z" opacity=".04"/>
+      <path d="M930 200V50" stroke="#3dff9a" stroke-width="2" filter="url(#glow)"/>
+    </g>
+
+    <!-- blips light up as the beam passes (delay = angle/360*4s - 4s) -->
+    <g fill="#3dff9a" filter="url(#glow)">
+      <path class="blip" d="M968.6 146l8 8-8 8-8-8z" style="animation-delay:-3.556s"/>
+      <path class="blip" d="M904.4 262.5l8 8-8 8-8-8z" style="animation-delay:-1.778s"/>
+      <rect class="blip" x="1032" y="233.3" width="12" height="12" style="animation-delay:-2.778s"/>
+      <rect class="blip" x="820" y="134" width="12" height="12" style="animation-delay:-.667s"/>
+      <rect class="blip" x="968.5" y="316.2" width="12" height="12" style="animation-delay:-2.222s"/>
+      <rect class="blip" x="825.3" y="229.9" width="12" height="12" style="animation-delay:-1.222s"/>
+      <path class="blip new" d="M1060.4 157l8 14h-16z" style="animation-delay:-3.167s"/>
+    </g>
+    <circle cx="930" cy="200" r="3" fill="#3dff9a"/>
+    <text class="mono" x="930" y="378" font-size="12" fill="#3dff9a" fill-opacity=".55" text-anchor="middle" letter-spacing="2">PRESENCE RADAR · NOT REAL LOCATIONS</text>
+  </g>
+  <rect x=".5" y=".5" width="1199" height="399" rx="24" fill="none" stroke="#7c6cff" stroke-opacity=".35"/>
+</svg>

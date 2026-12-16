@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 130" width="1200" height="130" role="img" aria-label="Paw prints walking across: made with paws and tokens">
+  <defs>
+    <g id="paw" fill="#7c6cff">
+      <circle cx="5.2" cy="10.2" r="2.1"/><circle cx="9.3" cy="6.4" r="2.2"/>
+      <circle cx="14.7" cy="6.4" r="2.2"/><circle cx="18.8" cy="10.2" r="2.1"/>
+      <path d="M12 10.5c-2.6 0-5.4 2.5-5.4 5 0 1.6 1.2 2.6 2.7 2.6 1 0 1.8-.4 2.7-.4s1.7.4 2.7.4c1.5 0 2.7-1 2.7-2.6 0-2.5-2.8-5-5.4-5z"/>
+    </g>
+  </defs>
+  <style>
+    text { font-family: 'Segoe UI', -apple-system, 'Helvetica Neue', Arial, sans-serif; }
+    .s { opacity: 0; animation: step 4.8s ease-out infinite; }
+    @keyframes step { 0% { opacity: 0; } 4% { opacity: .9; } 45% { opacity: .5; } 70%, 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .s { animation: none; opacity: .6; } }
+  </style>
+  <!-- each print: a slot of 0.4s, left foot / right foot, toes pointing right -->
+  <g transform="translate(0 0)">
+    <use class="s" xlink:href="#paw" transform="translate(410 46) rotate(90 12 12) scale(1.5)" style="animation-delay:0s"/>
+    <use class="s" xlink:href="#paw" transform="translate(460 22) rotate(90 12 12) scale(1.5)" style="animation-delay:.4s"/>
+    <use class="s" xlink:href="#paw" transform="translate(510 46) rotate(90 12 12) scale(1.5)" style="animation-delay:.8s"/>
+    <use class="s" xlink:href="#paw" transform="translate(560 22) rotate(90 12 12) scale(1.5)" style="animation-delay:1.2s"/>
+    <use class="s" xlink:href="#paw" transform="translate(610 46) rotate(90 12 12) scale(1.5)" style="animation-delay:1.6s"/>
+    <use class="s" xlink:href="#paw" transform="translate(660 22) rotate(90 12 12) scale(1.5)" style="animation-delay:2s"/>
+    <use class="s" xlink:href="#paw" transform="translate(710 46) rotate(90 12 12) scale(1.5)" style="animation-delay:2.4s"/>
+    <use class="s" xlink:href="#paw" transform="translate(760 22) rotate(90 12 12) scale(1.5)" style="animation-delay:2.8s"/>
+  </g>
+  <text x="600" y="112" font-size="16" fill="#8a84b5" text-anchor="middle" letter-spacing="1">made with paws &amp; tokens</text>
+</svg>

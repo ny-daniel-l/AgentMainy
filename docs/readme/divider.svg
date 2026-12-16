@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 12" width="1200" height="12" aria-hidden="true">
+  <defs>
+    <linearGradient id="base" x1="0" x2="1">
+      <stop offset="0" stop-color="#7c6cff" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#7c6cff" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#3fa8ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="pulse" x1="0" x2="1">
+      <stop offset="0" stop-color="#3fa8ff" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#c9c2ff"/>
+      <stop offset="1" stop-color="#3fa8ff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-200%" width="140%" height="500%"><feGaussianBlur stdDeviation="2.5"/></filter>
+  </defs>
+  <style>
+    .p { animation: run 3.5s cubic-bezier(.6, 0, .4, 1) infinite; }
+    @keyframes run { from { transform: translateX(-240px); } to { transform: translateX(1200px); } }
+    @media (prefers-reduced-motion: reduce) { .p { animation: none; opacity: 0; } }
+  </style>
+  <rect y="5" width="1200" height="2" fill="url(#base)"/>
+  <g class="p">
+    <rect y="3" width="240" height="6" fill="url(#pulse)" filter="url(#glow)"/>
+    <rect y="5" width="240" height="2" fill="url(#pulse)"/>
+  </g>
+</svg>
