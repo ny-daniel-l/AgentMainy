@@ -8,10 +8,41 @@
   <link rel="stylesheet" href="/vendor/xterm.css">
   <link rel="stylesheet" href="/styles.css">
 </head>
-<body>
+<body class="locked">
+  <div class="auth" id="auth" hidden>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><path d="M10 10V3.4M10 10l5.7 3.3M10 10l-5.7 3.3" stroke="currentColor" stroke-width="1.2"/><circle cx="10" cy="10" r="2.4" fill="currentColor"/><circle cx="10" cy="3.4" r="1.7" fill="currentColor"/><circle cx="15.7" cy="13.3" r="1.7" fill="currentColor"/><circle cx="4.3" cy="13.3" r="1.7" fill="currentColor"/></svg>
+        ultraclaude
+      </div>
+      <h1 id="authTitle">Sign in</h1>
+      <p class="auth-sub" id="authSub"></p>
+      <form id="authForm" novalidate>
+        <div class="two" id="nameFields" hidden>
+          <label class="field"><span>First name</span><input id="aFirst" autocomplete="given-name" maxlength="50"></label>
+          <label class="field"><span>Last name</span><input id="aLast" autocomplete="family-name" maxlength="50"></label>
+        </div>
+        <label class="field"><span>Email</span><input id="aEmail" type="email" autocomplete="email" maxlength="254" spellcheck="false"></label>
+        <label class="field"><span>Password</span>
+          <span class="pw"><input id="aPass" type="password" autocomplete="current-password" maxlength="200"><button type="button" class="link" id="aShow" aria-pressed="false">Show</button></span>
+        </label>
+        <p class="hint" id="pwHint" hidden></p>
+        <p class="form-error" id="authError" role="alert" hidden></p>
+        <button class="btn primary wide" id="authGo">Sign in</button>
+      </form>
+      <div class="auth-guest" id="guestBox" hidden>
+        <div class="or"><span>or</span></div>
+        <button type="button" class="btn wide" id="guestGo">Continue without signing in</button>
+        <p class="hint">As a guest you have no account: no photo, no saved settings and no account tools.</p>
+      </div>
+      <p class="auth-switch"><span id="authSwitchText"></span> <button type="button" class="link" id="authSwitch"></button></p>
+      <p class="auth-foot">Your account is stored on this computer only. Passwords are never saved, only a salted hash.</p>
+    </div>
+  </div>
+
   <aside class="side">
     <div class="brand">
-      <button type="button" class="wordmark" id="mapBtn" title="Map of all your Claude Code chats">
+      <button type="button" class="wordmark" id="mapBtn" title="Brain: every Claude Code chat on this computer">
         <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M10 10V3.4M10 10l5.7 3.3M10 10l-5.7 3.3" stroke="currentColor" stroke-width="1.2"/><circle cx="10" cy="10" r="2.4" fill="currentColor"/><circle cx="10" cy="3.4" r="1.7" fill="currentColor"/><circle cx="15.7" cy="13.3" r="1.7" fill="currentColor"/><circle cx="4.3" cy="13.3" r="1.7" fill="currentColor"/></svg>
         ultraclaude
       </button>
@@ -22,7 +53,14 @@
       <button type="button" data-view="overview" class="active">Overview</button>
       <button type="button" data-view="tasks">Tasks<span class="num" id="navTasks"></span></button>
       <button type="button" data-view="memory">Memory<span class="num" id="navNotes"></span></button>
+      <button type="button" data-view="missions">Missions<span class="num" id="navMissions"></span></button>
+      <button type="button" data-view="replay">Replay</button>
+      <button type="button" data-view="changes">Changes<span class="num" id="navChanges"></span></button>
     </nav>
+    <div class="update guard" id="guardBar" role="status" hidden>
+      <span id="guardText"></span>
+      <button type="button" class="btn" id="guardResume" hidden>Resume</button>
+    </div>
 
     <div class="side-scroll">
       <h2 class="side-head">Agents</h2>
@@ -48,6 +86,10 @@
       </div>
     </div>
 
+    <div class="update" id="newBar" role="status" hidden>
+      <span id="newText"></span>
+      <button type="button" class="btn" id="newBtn">Update now</button>
+    </div>
     <div class="update" id="updateBar" hidden>
       <span id="updateText"></span>
       <button type="button" class="btn" id="updateBtn">Restart now</button>
@@ -56,6 +98,11 @@
       <span class="conn"><i class="dot" id="conn"></i><span id="connText">connecting</span></span>
       <button type="button" class="link" id="quit" title="Stop all agents and the server for this project">Quit</button>
     </div>
+    <button type="button" class="profile" id="profileBtn" hidden title="Account and settings">
+      <span class="avatar" id="profileAvatar"></span>
+      <span class="pname" id="profileName"></span>
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6.7 1.5h2.6l.4 1.9 1.3.6 1.7-1 1.8 1.8-1 1.7.6 1.3 1.9.4v2.6l-1.9.4-.6 1.3 1 1.7-1.8 1.8-1.7-1-1.3.6-.4 1.9H6.7l-.4-1.9-1.3-.6-1.7 1-1.8-1.8 1-1.7-.6-1.3-1.9-.4V6.7l1.9-.4.6-1.3-1-1.7 1.8-1.8 1.7 1 1.3-.6z" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/><circle cx="8" cy="8" r="2.1" fill="none" stroke="currentColor" stroke-width="1.1"/></svg>
+    </button>
   </aside>
 
   <main id="main">
@@ -89,24 +136,114 @@
       </div>
     </section>
 
+    <section id="view-missions" class="view" hidden>
+      <header class="view-head">
+        <h1>Missions</h1>
+        <p class="sub" id="missionsSub"></p>
+      </header>
+      <div class="missions">
+        <form class="mission-form" id="missionForm">
+          <h2>Start a mission</h2>
+          <label for="missionGoal">What should the team get done?</label>
+          <textarea id="missionGoal" rows="3" placeholder="For example: add a dark mode toggle to the settings page, remember the choice, and test it."></textarea>
+          <div class="mission-row">
+            <button type="submit" class="btn primary">Start mission</button>
+          </div>
+          <p class="fine">A coordinator agent plans the goal into tasks on the board, starts as many helpers as the work needs, follows their work and reports back here. Every agent uses your Claude Code quota, and the cost guard still applies.</p>
+        </form>
+        <div id="missionList"></div>
+      </div>
+    </section>
+    <section id="view-changes" class="view" hidden>
+      <header class="view-head">
+        <h1>Changes</h1>
+        <p class="sub" id="changesSub"></p>
+        <div class="head-actions">
+          <button type="button" class="btn" id="changesRefresh">Refresh</button>
+        </div>
+      </header>
+      <div class="changes">
+        <aside class="wt-list" id="wtList"></aside>
+        <article class="wt-view" id="wtView"></article>
+      </div>
+    </section>
+    <section id="view-replay" class="view" hidden>
+      <header class="view-head">
+        <h1>Replay</h1>
+        <p class="sub" id="replaySub"></p>
+        <div class="head-actions">
+          <label class="check"><input type="checkbox" id="rpTools">Tool calls</label>
+          <select id="replayRange" aria-label="How far back">
+            <option value="3600000">Last hour</option>
+            <option value="21600000">Last 6 hours</option>
+            <option value="86400000" selected>Last 24 hours</option>
+            <option value="0">Everything recorded</option>
+          </select>
+        </div>
+      </header>
+      <div class="replay">
+        <div class="stage" id="replayStage">
+          <svg id="replayGraph" role="img" aria-label="The team as it was at the chosen moment"></svg>
+          <p class="map-empty" id="replayEmpty" hidden>Nothing recorded in this period yet. Once your agents start working, everything they do is kept here.</p>
+        </div>
+        <aside class="feed">
+          <header><h2>What happened</h2></header>
+          <ol id="replayFeed" class="hide-tools"></ol>
+        </aside>
+      </div>
+      <div class="transport">
+        <button type="button" class="btn primary" id="rpPlay">Play</button>
+        <select id="rpSpeed" aria-label="Speed">
+          <option value="1">1×</option><option value="10" selected>10×</option><option value="60">60×</option><option value="300">300×</option>
+        </select>
+        <div class="timeline">
+          <svg id="rpDensity" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <input type="range" id="rpSlider" min="0" max="1000" value="1000" aria-label="Moment in time">
+        </div>
+        <span class="mono" id="rpTime"></span>
+        <button type="button" class="btn" id="rpLive">Now</button>
+      </div>
+    </section>
+
     <section id="view-map" class="view" hidden>
       <header class="view-head">
-        <h1>All chats</h1>
+        <h1>Brain</h1>
         <p class="sub" id="mapSummary"></p>
-        <input id="mapFilter" class="head-filter" placeholder="Find a chat" autocomplete="off" aria-label="Find a chat">
+        <input id="mapFilter" class="head-filter" placeholder="Search your brain  (Ctrl+K)" autocomplete="off" aria-label="Search your brain">
       </header>
-      <div class="chatmap">
-        <div class="map-stage" id="mapStage">
-          <svg id="mapSvg" role="img" aria-label="Every folder with Claude Code chats, from the drive outwards"></svg>
-          <div class="map-zoom">
-            <button type="button" class="btn" id="mapZoomIn" aria-label="Zoom in">+</button>
-            <button type="button" class="btn" id="mapZoomOut" aria-label="Zoom out">−</button>
-            <button type="button" class="btn" id="mapFit">Fit</button>
-          </div>
-          <p class="map-hint">Scroll to zoom · drag to move · click a folder to open or close it</p>
+      <div class="brain-bar" id="brainBar"></div>
+      <datalist id="brainFolders"></datalist>
+      <div class="chatmap brain">
+        <div class="map-stage brain-stage" id="mapStage">
+          <canvas id="brainCanvas" role="img" aria-label="Every file and Claude Code chat on this computer as a point of light in a turning brain, one coloured region per main folder"></canvas>
+          <nav class="brain-legend" id="brainLegend" aria-label="Regions"></nav>
+          <p class="brain-status" id="brainStatus" aria-live="polite"></p>
+          <div class="brain-stats" id="brainStats"></div>
+          <p class="map-hint">Drag to turn · scroll to zoom · click a point to open it</p>
           <p class="map-empty" id="mapEmpty" hidden></p>
+          <div class="brain-overlay" id="brainOverlay"></div>
+          <div class="brain-pill" id="brainPill" role="status" hidden></div>
+          <div class="brain-dock" id="brainDock" role="toolbar" aria-label="Arrange the dots"></div>
+          <div class="brain-scrub" id="brainScrub" role="group" aria-label="Period"></div>
+          <div class="brain-data" id="brainData" hidden></div>
         </div>
-        <aside class="map-detail" id="mapDetail"></aside>
+        <aside class="map-detail brain-side">
+          <div class="side-tabs" id="sideTabs" role="tablist">
+            <button type="button" class="on" data-side="ask">Ask</button>
+            <button type="button" data-side="details">Details</button>
+          </div>
+          <section class="ask" id="brainAsk">
+            <div class="ask-log" id="askLog" aria-live="polite"></div>
+            <form class="ask-form" id="askForm">
+              <textarea id="askInput" rows="2" placeholder="Ask your brain, e.g. where are my tax documents?" aria-label="Ask your brain"></textarea>
+              <div class="ask-row">
+                <button type="button" class="link" id="askNew">New chat</button>
+                <button type="submit" class="btn primary" id="askSend">Send</button>
+              </div>
+            </form>
+          </section>
+          <section class="side-detail" id="mapDetail" hidden></section>
+        </aside>
       </div>
     </section>
 
@@ -135,6 +272,10 @@
         <h1>Memory</h1>
         <p class="sub mono" id="vaultPath"></p>
         <div class="head-actions">
+          <div class="seg" id="memMode" role="group" aria-label="Show memory as">
+            <button type="button" class="on" data-mode="list">List</button>
+            <button type="button" data-mode="graph">Graph</button>
+          </div>
           <button type="button" class="btn primary" id="newNote">New note</button>
           <button type="button" class="btn" id="newFolder">New folder</button>
           <button type="button" class="btn" id="openObsidian">Open in Obsidian</button>
@@ -154,6 +295,18 @@
             <p id="obsidianHint" hidden>Obsidian does not know this folder yet. In Obsidian choose <b>Open folder as vault</b> and pick the path shown above. After that, notes open directly from here.</p>
           </div>
         </article>
+      </div>
+      <div class="memgraph" id="memGraph" hidden>
+        <div class="map-stage" id="gStage">
+          <svg id="gSvg" role="img" aria-label="Your notes as a network, linked by their wikilinks"></svg>
+          <div class="map-zoom">
+            <button type="button" class="btn" id="gIn" aria-label="Zoom in">+</button>
+            <button type="button" class="btn" id="gOut" aria-label="Zoom out">−</button>
+            <button type="button" class="btn" id="gFit">Fit</button>
+          </div>
+          <p class="map-hint">Scroll to zoom · drag to move · click a note to open it · dashed dots are links to notes that do not exist yet</p>
+          <p class="map-empty" id="gEmpty" hidden>No notes yet. When your agents save what they learn, it shows up here as a network.</p>
+        </div>
       </div>
     </section>
   </main>
@@ -178,6 +331,28 @@
         <button class="btn primary" id="agentCreate">Start agent</button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="settingsDialog" class="settings" aria-labelledby="setTitle">
+    <div class="set-shell">
+      <nav class="set-nav" id="setNav" aria-label="Settings">
+        <h1 id="setTitle">Settings</h1>
+        <button type="button" data-tab="profile" class="active">Profile</button>
+        <button type="button" data-tab="appearance">Appearance</button>
+        <button type="button" data-tab="usage">Usage</button>
+        <button type="button" data-tab="security">Security</button>
+        <button type="button" data-tab="about">About</button>
+        <button type="button" class="link signout" id="signOut">Sign out</button>
+      </nav>
+      <div class="set-body" id="setBody">
+        <button type="button" class="set-close" id="setClose" aria-label="Close settings">×</button>
+        <section class="tab" id="tab-profile"></section>
+        <section class="tab" id="tab-appearance" hidden></section>
+        <section class="tab" id="tab-usage" hidden></section>
+        <section class="tab" id="tab-security" hidden></section>
+        <section class="tab" id="tab-about" hidden></section>
+      </div>
+    </div>
   </dialog>
 
   <div id="toasts" aria-live="polite"></div>

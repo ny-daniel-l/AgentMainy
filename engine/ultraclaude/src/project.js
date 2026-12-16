@@ -9,9 +9,11 @@ import { fileURLToPath } from 'node:url';
 import { Vault, KNOWLEDGE } from './vault.js';
 import { listSessions, claudeMemoryFiles, claudeSetting } from './history.js';
 import { roleById, roleName, buildPrompt } from './roles.js';
+import { missionOf } from './missions.js';
 
 const HOOK_SCRIPT = fileURLToPath(new URL('./hook.js', import.meta.url)).replace(/\\/g, '/');
-const HOOK_EVENTS = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Notification', 'Stop'];
+const HOOK_EVENTS = ['SessionStart', 'UserPromptSubmit', 'PreToolUse', 'PostToolUse', 'Notification', 'Stop', 'SubagentStop'];
+const SUBAGENT_TOOLS = ['Agent', 'Task'];
 const BUFFER_MAX = 400_000;
 const TASK_STATES = ['todo', 'in_progress', 'done'];
 const TASK_LABEL = { todo: 'open', in_progress: 'in progress', done: 'done' };
@@ -21,7 +23,7 @@ const BROADCAST = ['all', 'everyone', '*'];
 let claudePath = null;
 
 /** Path of the Claude Code executable, or null when it is not installed. Looked up once, then remembered. */
-function resolveClaude() {
+export function resolveClaude() {
   if (process.env.ULTRACLAUDE_CLAUDE) return process.env.ULTRACLAUDE_CLAUDE;
   if (claudePath && fs.existsSync(claudePath)) return claudePath;
   try {
@@ -32,6 +34,19 @@ function resolveClaude() {
     claudePath = null;
   }
   return claudePath;
+}
+
+/**
+ * The environment for a Claude Code process started by UltraClaude. If UltraClaude itself runs inside a
+ * Claude Code session, that session's markers are not passed on (NO_COLOR among them, which Claude Code sets
+ * for its own tool shells and which would turn every terminal monochrome).
+ */
+export function claudeEnv(extra = {}) {
+  const env = { ...process.env, ...extra };
+  const markers = ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_SSE_PORT', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_CODE_SESSION_ATTENDED', 'CLAUDE_CODE_MESSAGING_SOCKET', 'CLAUDE_CODE_MESSAGING_TOKEN', 'CLAUDE_PID'];
+  if (markers.some((k) => k in env)) delete env.NO_COLOR;
+  for (const k of markers) delete env[k];
+  return env;
 }
 
 const base = (f) => (f ? String(f).split(/[\\/]/).pop() : '');
@@ -79,7 +94,7 @@ export class Project extends EventEmitter {
     this.runtime = new Map(); // agentId -> { state, activity, pty, buffer, ... }
     this.events = [];
     this.endpoint = null; // { port, token } once the server listens
-    this.state = { agents: [], tasks: [], messages: [], nextTaskId: 1 };
+    this.state = { agents: [], tasks: [], messages: [], missions: [], nextTaskId: 1 };
 
     fs.mkdirSync(this.dataDir, { recursive: true });
     const ignore = path.join(this.dataDir, '.gitignore');
@@ -89,7 +104,24 @@ export class Project extends EventEmitter {
     }
     this.vault.ensure(this.dir);
     for (const a of this.state.agents) this.runtime.set(a.id, this.#freshRuntime());
+    this.eventsFile = path.join(this.dataDir, 'events.jsonl');
+    this.events = this.recorded({ limit: 300 });
     this.syncClaudeCode();
+  }
+
+  // ---------- the recording of everything that happened (for the replay) ----------
+
+  /** The recorded events, oldest first. The file is cut back to its newest 20000 lines when it has grown big. */
+  recorded({ since = 0, limit = 6000 } = {}) {
+    let lines;
+    try { lines = fs.readFileSync(this.eventsFile, 'utf8').split('\n').filter(Boolean); } catch { return []; }
+    if (lines.length > 30000) {
+      lines = lines.slice(-20000);
+      try { fs.writeFileSync(this.eventsFile, `${lines.join('\n')}\n`); } catch { /* go on with what we have */ }
+    }
+    const out = [];
+    for (const l of lines) { try { const e = JSON.parse(l); if (e.ts >= since) out.push(e); } catch { /* a half-written line */ } }
+    return out.slice(-limit);
   }
 
   // ---------- what Claude Code already has for this folder ----------
@@ -110,7 +142,7 @@ export class Project extends EventEmitter {
   // ---------- state helpers ----------
 
   #freshRuntime() {
-    return { state: 'stopped', activity: '', statusText: '', toolCount: 0, lastActive: 0, pty: null, buffer: '', pendingPrompt: '', startedAt: 0 };
+    return { state: 'stopped', activity: '', statusText: '', toolCount: 0, lastActive: 0, pty: null, buffer: '', pendingPrompt: '', startedAt: 0, subs: [] };
   }
 
   save() {
@@ -134,6 +166,7 @@ export class Project extends EventEmitter {
       id: a.id, name: a.name, roleId: a.roleId, roleName: roleName(a), sessionId: a.sessionId,
       model: a.model, permissionMode: a.permissionMode, worktree: a.worktree,
       state: r.state, activity: r.activity, statusText: r.statusText, toolCount: r.toolCount, lastActive: r.lastActive,
+      subs: r.subs.map(({ id, label, type, activity, startedAt }) => ({ id, label, type, activity, startedAt })),
       unread: this.state.messages.filter((m) => m.to === a.id && !m.delivered).length,
     };
   }
@@ -151,6 +184,7 @@ export class Project extends EventEmitter {
     const e = { id: crypto.randomUUID(), ts: Date.now(), type, agent, text: short(text, 400), ...extra };
     this.events.push(e);
     if (this.events.length > 300) this.events.shift();
+    try { fs.appendFileSync(this.eventsFile, `${JSON.stringify(e)}\n`); } catch { /* the replay just misses this one */ }
     this.emit('event', e);
     if (type !== 'tool') { try { this.vault.log(agent, extra.to ? `→ ${extra.to}: ${text}` : text); } catch { /* vault unavailable */ } }
     return e;
@@ -217,13 +251,7 @@ export class Project extends EventEmitter {
       ...(a.permissionMode ? ['--permission-mode', a.permissionMode] : []),
       ...(a.worktree ? ['--worktree', `uc-${a.id}`] : []),
     ];
-    const env = { ...process.env, ULTRACLAUDE_HOOK_URL: `http://127.0.0.1:${port}/hook/${token}/${a.id}`, ULTRACLAUDE_AGENT: a.name };
-    // If UltraClaude itself was launched from inside a Claude Code session, don't pass that session's
-    // markers on. That includes NO_COLOR, which Claude Code sets for its own tool shells and which would
-    // turn every agent's terminal monochrome.
-    const markers = ['CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_SSE_PORT', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_CODE_SESSION_ATTENDED', 'CLAUDE_CODE_MESSAGING_SOCKET', 'CLAUDE_CODE_MESSAGING_TOKEN', 'CLAUDE_PID'];
-    if (markers.some((k) => k in env)) delete env.NO_COLOR;
-    for (const k of markers) delete env[k];
+    const env = claudeEnv({ ULTRACLAUDE_HOOK_URL: `http://127.0.0.1:${port}/hook/${token}/${a.id}`, ULTRACLAUDE_AGENT: a.name });
     env.COLORTERM ||= 'truecolor'; // the terminal in the window supports 24-bit colour
     // Claude Code's fullscreen rendering keeps the prompt pinned at the bottom while the chat scrolls
     // above it. Claude Code does not recognise this terminal and would fall back to inline rendering,
@@ -250,7 +278,7 @@ export class Project extends EventEmitter {
       // Claude Code quits at once when it cannot find the session it was asked to resume.
       const resumeFailed = resumed && !r.reported && !r.stopping && Date.now() - r.startedAt < 5000;
       r.pty = null;
-      Object.assign(r, { state: 'stopped', activity: '' });
+      Object.assign(r, { state: 'stopped', activity: '', subs: [] });
       if (resumeFailed) {
         a.started = false;
         a.imported = false;
@@ -382,6 +410,7 @@ export class Project extends EventEmitter {
   #tasksChanged() {
     this.save();
     this.emit('tasks', this.state.tasks);
+    this.emit('missionTasks');
     try { this.vault.writeBoard(this.state.tasks); } catch { /* vault unavailable */ }
   }
 
@@ -390,6 +419,8 @@ export class Project extends EventEmitter {
     const who = assignee ? this.agent(assignee) : null;
     if (assignee && !who) throw new Error(`No agent named "${assignee}".`);
     const t = { id: this.state.nextTaskId++, title: short(title, 200), description: String(description).trim(), status: 'todo', assignee: who?.name || '', createdBy: by, createdAt: Date.now(), updatedAt: Date.now() };
+    const mission = missionOf(this, by) || missionOf(this, who?.name); // work of a mission team counts for its progress
+    if (mission) t.mission = mission.id;
     this.state.tasks.push(t);
     this.event('task', by, `created task #${t.id}: ${t.title}${t.assignee ? ` (for ${t.assignee})` : ''}`);
     this.#tasksChanged();
@@ -483,6 +514,29 @@ export class Project extends EventEmitter {
       Object.assign(r, { state: 'working', activity: 'thinking' });
       if (!a.started) { a.started = true; this.save(); }
       out = context([this.teamSnapshot(id), this.takeUnread(id)].filter(Boolean).join('\n\n'));
+    } else if (ev === 'PreToolUse' && p.agent_id) {
+      // a tool call made inside one of the agent's subagents: it belongs to that subagent
+      r.toolCount++;
+      const sub = r.subs.find((s) => s.agentId === p.agent_id) || r.subs.find((s) => !s.agentId);
+      if (sub) { sub.agentId ||= p.agent_id; sub.activity = describeTool(p.tool_name, p.tool_input); }
+      this.event('tool', a.name, `↳ ${sub ? `${sub.label}: ` : ''}${describeTool(p.tool_name, p.tool_input)}`);
+    } else if (ev === 'PreToolUse' && SUBAGENT_TOOLS.includes(p.tool_name)) {
+      r.toolCount++;
+      const input = p.tool_input || {};
+      const type = String(input.subagent_type || 'general-purpose');
+      const sub = { id: String(p.tool_use_id || crypto.randomUUID()), type, label: short(input.description || type, 40), activity: '', bg: !!input.run_in_background, startedAt: Date.now(), agentId: '' };
+      r.subs.push(sub);
+      Object.assign(r, { state: 'working', activity: describeTool(p.tool_name, input) });
+      this.event('subagent', a.name, `started a subagent: ${sub.label}`, { sub: sub.id, op: 'start' });
+    } else if (ev === 'PostToolUse' && SUBAGENT_TOOLS.includes(p.tool_name) && !p.agent_id) {
+      // the Agent tool returns when its subagent is done, unless it runs in the background
+      const sub = r.subs.find((s) => s.id === String(p.tool_use_id));
+      if (sub && !sub.bg) this.#endSub(a, r, sub);
+      r.state = 'working';
+      out = context(this.takeUnread(id));
+    } else if (ev === 'SubagentStop') {
+      const sub = r.subs.find((s) => p.agent_id && s.agentId === p.agent_id) || r.subs.find((s) => s.bg) || r.subs[0];
+      if (sub) this.#endSub(a, r, sub);
     } else if (ev === 'PreToolUse') {
       r.toolCount++;
       Object.assign(r, { state: 'working', activity: describeTool(p.tool_name, p.tool_input) });
@@ -501,10 +555,16 @@ export class Project extends EventEmitter {
         out = { decision: 'block', reason: `New messages from your team arrived while you were working:\n${unread}` };
       } else {
         Object.assign(r, { state: 'idle', activity: '' });
+        for (const s of r.subs.filter((x) => !x.bg)) this.#endSub(a, r, s); // a turn that ended cannot still wait for one
       }
     }
     this.#changed(a);
     return out;
+  }
+
+  #endSub(a, r, sub) {
+    r.subs = r.subs.filter((s) => s !== sub);
+    this.event('subagent', a.name, `finished its subagent: ${sub.label}`, { sub: sub.id, op: 'end' });
   }
 
   setStatus(id, text) {
