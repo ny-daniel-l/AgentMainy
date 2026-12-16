@@ -2,7 +2,8 @@
 // The original AgentPet settings keep their own ap_* keys.
 
 export type RadarColor = "phosphor" | "cyan" | "amber" | "violet";
-export type Accent = "violet" | "blue" | "green" | "amber" | "rose";
+export type Accent = "violet" | "blue" | "green" | "amber" | "rose" | "cyan";
+export type Look = "classic" | "hud";
 
 export interface Settings {
   radarInterval: number;      // seconds per sweep = one ping
@@ -16,7 +17,9 @@ export interface Settings {
   tempWarn: number;           // °C where the Pi's temperature turns amber
   tempUnit: "C" | "F";
   accent: Accent;
+  look: Look;                 // HUD = the futuristic layer (styles/hud.css)
   reduceMotion: boolean;
+  uiSounds: boolean;          // short blips on page switch / success / error (services/blips.ts)
   startPage: string;
   agentsState: "all" | "working" | "waiting" | "done";  // Agents page filter
   agentsProject: string;      // "" = every project
@@ -34,7 +37,9 @@ export const DEFAULTS: Settings = {
   tempWarn: 65,
   tempUnit: "C",
   accent: "violet",
+  look: "classic",
   reduceMotion: false,
+  uiSounds: false,
   startPage: "overview",
   agentsState: "all",
   agentsProject: "",
@@ -42,6 +47,8 @@ export const DEFAULTS: Settings = {
 
 const KEY = "am_settings";
 let current: Settings = load();
+// the pet's window keeps its own copy: follow changes made in the dashboard
+window.addEventListener("storage", (e) => { if (e.key === KEY) current = load(); });
 const listeners = new Set<(s: Settings) => void>();
 
 function load(): Settings {
@@ -84,6 +91,7 @@ export const ACCENTS: Record<Accent, [string, string]> = {
   green: ["#22c38e", "#3fb8ff"],
   amber: ["#f59e0b", "#f97366"],
   rose: ["#f0568a", "#a66bff"],
+  cyan: ["#22e1ff", "#7c6cff"],
 };
 
 export function formatTemp(celsius: number, unit = current.tempUnit): string {

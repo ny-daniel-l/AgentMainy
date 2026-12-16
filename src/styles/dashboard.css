@@ -258,9 +258,9 @@ body.dashboard #page-team.sel.full { flex: 1; display: flex; flex-direction: col
   border-radius: 12px; background: var(--am-card); border: 1px solid var(--am-line); font-size: 13px;
 }
 .dashboard .team-bar > .ic { color: var(--am-accent); }
-.dashboard .team-frame {
-  flex: 1; width: 100%; min-height: 420px; border: 1px solid var(--am-line); border-radius: 14px;
-  background: var(--am-bg);
+.dashboard .team-slot {
+  flex: 1; min-height: 420px; display: grid; place-items: center; border: 1px solid var(--am-line); border-radius: 14px;
+  background: var(--am-bg); font-size: 13px;
 }
 
 /* ---- toast --------------------------------------------------------------- */
@@ -631,3 +631,58 @@ body.dashboard .star-btn .ui-ic { display: inline-flex; width: 15px; height: 15p
 .dashboard .gh-heat .c3 { fill: #7c6cff; }
 .dashboard .gh-heat .c4 { fill: #3fa8ff; }
 @media (max-width: 980px) { .dashboard .agent-row { grid-template-columns: 28px minmax(0, 1fr) auto; } .dashboard .agent-actions { grid-column: 2 / -1; } }
+
+/* ---- Mini display editor ---------------------------------------------------- */
+.dashboard .dl-body { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; margin-top: 12px; }
+.dashboard .dl-frame { padding: 14px; border-radius: 22px; background: #05060a; box-shadow: inset 0 0 0 2px #23263a, 0 18px 40px rgba(0, 0, 0, 0.45); }
+.dashboard .dl-stage { position: relative; background: #0a0b12; border-radius: 6px; overflow: hidden; touch-action: none;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px); background-size: calc(var(--s) * 16px) calc(var(--s) * 16px); }
+.dashboard .dl-w { position: absolute; box-sizing: border-box; display: flex; flex-direction: column; padding: calc(var(--s) * 7px) calc(var(--s) * 11px);
+  background: #16182a; border: 1px solid #2c2e42; border-radius: calc(var(--s) * 11px); cursor: grab; user-select: none; color: #eef0f7; }
+/* not clipped: the rounded corner would cut away the resize grip's hit area */
+.dashboard .dl-line { overflow: hidden; }
+.dashboard .dl-w:hover, .dashboard .dl-w:focus-visible { border-color: var(--am-accent); outline: none; box-shadow: 0 0 0 2px rgba(124, 108, 255, 0.35); }
+.dashboard .dl-title { font-size: calc(var(--s) * 10px); letter-spacing: .5px; color: #969ab0; white-space: nowrap; }
+.dashboard .dl-line { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex: 1; min-height: 0; }
+.dashboard .dl-slim { font-size: calc(var(--s) * 11px); color: #969ab0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dashboard .dl-value { font-weight: 800; font-size: calc(var(--s) * 22px); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: center; }
+.dashboard .dl-w.slim { flex-direction: row; align-items: center; }
+.dashboard .dl-w.slim .dl-line { align-items: center; }
+.dashboard .dl-w.slim .dl-title, .dashboard .dl-w.slim .dl-sub { display: none; }
+.dashboard .dl-w.slim .dl-value { font-size: calc(var(--s) * 15px); }
+.dashboard .dl-sub { font-size: calc(var(--s) * 10px); color: #969ab0; white-space: nowrap; overflow: hidden; }
+.dashboard .dl-w.t-ok .dl-value { color: #34d399; }
+.dashboard .dl-w.t-warn .dl-value { color: #fbbf24; }
+.dashboard .dl-w.t-bad .dl-value { color: #f87171; }
+.dashboard .dl-w.t-dim .dl-value { color: #969ab0; }
+.dashboard .dl-w.t-people .dl-value { font-size: calc(var(--s) * 12px); font-weight: 600; color: #86efc4; white-space: normal; }
+.dashboard .dl-w.t-head { flex-direction: row; align-items: center; background: transparent; border-color: transparent; padding: 0 2px; }
+.dashboard .dl-w.t-head:hover, .dashboard .dl-w.t-head:focus-visible { border-color: var(--am-accent); }
+.dashboard .dl-w.t-head .dl-line { flex-direction: row; justify-content: flex-start; align-items: center; }
+.dashboard .dl-w.t-head .dl-value { font-size: calc(var(--s) * 15px); }
+.dashboard .dl-w.t-head .dl-value::before { content: "A"; display: inline-block; width: 1.4em; height: 1.4em; margin-right: .45em; border-radius: .35em;
+  background: #7c6cff; color: #fff; text-align: center; line-height: 1.4em; font-size: .8em; vertical-align: middle; }
+.dashboard .dl-w.t-head .dl-sub { margin-left: auto; font-size: calc(var(--s) * 15px); font-weight: 800; color: #eef0f7; }
+.dashboard .dl-w.t-clock { align-items: center; justify-content: center; }
+.dashboard .dl-w.t-clock .dl-line { justify-content: center; flex: 0 1 auto; }
+.dashboard .dl-w.t-clock .dl-value { font-size: calc(var(--s) * 34px); }
+/* inside the rounded corner, so all of it can be grabbed */
+.dashboard .dl-grip { position: absolute; right: calc(var(--s) * 3px); bottom: calc(var(--s) * 3px); width: calc(var(--s) * 13px); height: calc(var(--s) * 13px); cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 50%, rgba(124, 108, 255, 0.85) 50%); border-radius: 0 0 calc(var(--s) * 5px) 0; opacity: 0; }
+.dashboard .dl-w:hover .dl-grip, .dashboard .dl-w:focus-visible .dl-grip, .dashboard .dl-w.lifted .dl-grip { opacity: 1; }
+.dashboard .dl-list { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 4px; }
+.dashboard .dl-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 4px; border-top: 1px solid rgba(255, 255, 255, 0.05); cursor: pointer; }
+.dashboard .dl-item-text { display: flex; flex-direction: column; gap: 1px; font-size: 13px; }
+.dashboard .dl-list > .btn { margin-top: 10px; align-self: flex-start; }
+/* like the Pi: a big value sits left under its title; only slim widgets put it on the right */
+.dashboard .dl-w:not(.slim):not(.t-head):not(.t-clock) .dl-line { justify-content: flex-start; }
+.dashboard .dl-slim:empty { display: none; }
+
+/* moving like apps on a phone: the others slide out of the way, the lifted one floats */
+.dashboard .dl-stage.arranging .dl-w { transition: left .2s ease, top .2s ease, width .2s ease, height .2s ease; }
+.dashboard .dl-stage .dl-w.lifted { transition: none; z-index: 10; cursor: grabbing; transform: scale(1.04); opacity: 0.94;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 0 2px var(--am-accent); }
+.dashboard .dl-ghost { position: absolute; box-sizing: border-box; border: 2px dashed rgba(124, 108, 255, 0.9); border-radius: calc(var(--s) * 11px);
+  background: rgba(124, 108, 255, 0.08); pointer-events: none; transition: left .12s ease, top .12s ease, width .12s ease, height .12s ease; }
+.dashboard .dl-ghost.bad { border-color: rgba(248, 113, 113, 0.9); background: rgba(248, 113, 113, 0.1); }
+

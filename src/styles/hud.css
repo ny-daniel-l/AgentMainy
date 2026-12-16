@@ -1,0 +1,209 @@
+/* ===========================================================================
+   HUD look (Settings > Appearance > Look). Loaded after dashboard.css; every
+   rule is scoped to body.dashboard[data-theme="hud"], so Classic is untouched
+   and the pet's windows never see it. Colour still only means state; the
+   accent is for brand and focus. Design: memory agentmainy-futuristic-design.
+=========================================================================== */
+
+@font-face { font-family: "Chakra Petch"; font-weight: 500; font-display: swap; src: url("../assets/fonts/ChakraPetch-500.woff2") format("woff2"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 600; font-display: swap; src: url("../assets/fonts/ChakraPetch-600.woff2") format("woff2"); }
+
+body.dashboard[data-theme="hud"] {
+  --am-bg: #05070d;
+  --am-bg2: #0a0f1c;
+  --am-card: rgba(16, 24, 44, 0.55);
+  --am-card-hi: rgba(28, 40, 70, 0.6);
+  --am-line: rgba(120, 170, 255, 0.14);
+  --am-txt: #e6f1ff;
+  --am-sec: rgba(196, 216, 255, 0.66);
+  --ok: #2ef2a0;
+  --warn: #ffc24b;
+  --bad: #ff5c7a;
+  --info: #4cc9ff;
+  --off: #5b6478;
+  --card: #0d1424;
+  --am-tint: color-mix(in srgb, var(--am-accent) 16%, transparent);
+  --hud-glow: 0 0 0 1px color-mix(in srgb, var(--am-accent) 35%, transparent),
+              0 0 22px -4px color-mix(in srgb, var(--am-accent) 45%, transparent);
+  --hud-glass: blur(14px) saturate(140%);
+  --t-fast: 120ms; --t-med: 220ms; --t-slow: 480ms; --ease: cubic-bezier(.2, .8, .2, 1);
+  --font-display: "Chakra Petch", "Segoe UI Variable Display", sans-serif;
+  --font-mono: "Cascadia Mono", Consolas, monospace;
+
+  background:
+    radial-gradient(90% 60% at 100% -10%, color-mix(in srgb, var(--am-accent) 13%, transparent), transparent 60%),
+    radial-gradient(70% 50% at -10% 110%, color-mix(in srgb, var(--am-accent-2) 10%, transparent), transparent 60%),
+    linear-gradient(180deg, var(--am-bg2), var(--am-bg));
+}
+
+/* tech grid behind everything, scanlines over everything; both fixed and static */
+body.dashboard[data-theme="hud"]::before,
+body.dashboard[data-theme="hud"]::after { content: ""; position: fixed; inset: 0; pointer-events: none; }
+body.dashboard[data-theme="hud"]::before {
+  z-index: 0; opacity: .35;
+  background:
+    linear-gradient(var(--am-line) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, var(--am-line) 1px, transparent 1px) 0 0 / 32px 32px;
+}
+body.dashboard[data-theme="hud"]::after {
+  z-index: 50;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .018) 0 1px, transparent 1px 3px);
+}
+body.dashboard[data-theme="hud"] .shell { position: relative; z-index: 1; }
+
+/* ---- sidebar ------------------------------------------------------------- */
+body.dashboard[data-theme="hud"] .tabbar { background: rgba(5, 9, 18, 0.6); backdrop-filter: var(--hud-glass); }
+body.dashboard[data-theme="hud"] .brand img { box-shadow: 0 0 18px -2px color-mix(in srgb, var(--am-accent) 60%, transparent); }
+body.dashboard[data-theme="hud"] .brand b { font-family: var(--font-display); font-weight: 600; font-size: 16px; letter-spacing: .12em; text-transform: uppercase; }
+body.dashboard[data-theme="hud"] .nav-group { font-family: var(--font-mono); font-weight: 400; letter-spacing: .14em; }
+body.dashboard[data-theme="hud"] .nav-group::before { content: "// "; }
+body.dashboard[data-theme="hud"] .tabbar .tab { border-radius: 8px; transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease); }
+body.dashboard[data-theme="hud"] .tabbar .tab.sel {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--am-accent) 22%, transparent), transparent);
+  box-shadow: inset 2px 0 0 var(--am-accent), -4px 0 14px -6px var(--am-accent);
+}
+body.dashboard[data-theme="hud"] .tabbar .tab.sel svg { filter: drop-shadow(0 0 5px color-mix(in srgb, var(--am-accent) 70%, transparent)); }
+
+/* ---- top bar ------------------------------------------------------------- */
+body.dashboard[data-theme="hud"] .topbar h2 { font-family: var(--font-display); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+
+/* ---- cards: frosted glass with HUD corner brackets ------------------------ */
+body.dashboard[data-theme="hud"] .card,
+body.dashboard[data-theme="hud"] .stat,
+body.dashboard[data-theme="hud"] .feature {
+  background: var(--am-card); backdrop-filter: var(--hud-glass);
+  border: 1px solid var(--am-line); border-radius: 14px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 10px 30px rgba(0, 0, 0, .25);
+  transition: box-shadow var(--t-med) var(--ease), border-color var(--t-med) var(--ease);
+}
+body.dashboard[data-theme="hud"] .card { position: relative; animation: hud-rise var(--t-med) var(--ease) both; }
+body.dashboard[data-theme="hud"] .card::before,
+body.dashboard[data-theme="hud"] .card::after {
+  content: ""; position: absolute; width: 10px; height: 10px; pointer-events: none;
+  border: 0 solid var(--am-accent); opacity: .8;
+}
+body.dashboard[data-theme="hud"] .card::before { top: -1px; left: -1px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 6px; }
+body.dashboard[data-theme="hud"] .card::after { bottom: -1px; right: -1px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 6px; }
+body.dashboard[data-theme="hud"] .card:hover,
+body.dashboard[data-theme="hud"] .card:focus-within { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), var(--hud-glow); border-color: color-mix(in srgb, var(--am-accent) 30%, transparent); }
+body.dashboard[data-theme="hud"] .card-hero {
+  background: linear-gradient(135deg, var(--am-tint), transparent 70%), var(--am-card);
+  border-color: color-mix(in srgb, var(--am-accent) 35%, transparent);
+}
+@keyframes hud-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* "// HOME" titles */
+body.dashboard[data-theme="hud"] .card-head h3,
+body.dashboard[data-theme="hud"] .sub-title,
+body.dashboard[data-theme="hud"] .chip-title {
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 400;
+  letter-spacing: .14em; text-transform: uppercase; color: var(--am-sec);
+}
+body.dashboard[data-theme="hud"] .card-head h3::before { content: "// "; color: var(--am-accent); }
+body.dashboard[data-theme="hud"] .card-head > .ic { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--am-accent) 60%, transparent)); }
+
+/* glowing tabular numbers */
+body.dashboard[data-theme="hud"] .stat-value,
+body.dashboard[data-theme="hud"] .pet-level b {
+  font-family: var(--font-display); font-weight: 600; font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 12px color-mix(in srgb, currentColor 45%, transparent);
+}
+body.dashboard[data-theme="hud"] [data-to] { font-variant-numeric: tabular-nums; }   /* tweening numbers (atoms/tween.ts) keep their width */
+body.dashboard[data-theme="hud"] .stat-value { font-size: 24px; letter-spacing: .02em; }
+body.dashboard[data-theme="hud"] .stat-ic { border-radius: 8px; background: color-mix(in srgb, currentColor 12%, transparent); }
+body.dashboard[data-theme="hud"] .stat-label { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; }
+
+/* state colours, recomputed from the HUD palette */
+body.dashboard[data-theme="hud"] .pill { border-radius: 6px; background: rgba(91, 100, 120, .18); color: #c3cbe0; }
+body.dashboard[data-theme="hud"] .pill-ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+body.dashboard[data-theme="hud"] .pill-warn { background: color-mix(in srgb, var(--warn) 14%, transparent); color: var(--warn); }
+body.dashboard[data-theme="hud"] .pill-info { background: color-mix(in srgb, var(--info) 14%, transparent); color: var(--info); }
+body.dashboard[data-theme="hud"] .pill-bad { background: color-mix(in srgb, var(--bad) 15%, transparent); color: var(--bad); }
+body.dashboard[data-theme="hud"] .tone-ok .stat-ic { color: var(--ok); }
+body.dashboard[data-theme="hud"] .tone-warn .stat-ic { color: var(--warn); }
+body.dashboard[data-theme="hud"] .tone-info .stat-ic { color: var(--info); }
+body.dashboard[data-theme="hud"] .dot { box-shadow: 0 0 6px currentColor; }
+body.dashboard[data-theme="hud"] .dot-ok { color: var(--ok); }
+body.dashboard[data-theme="hud"] .dot-warn { color: var(--warn); }
+body.dashboard[data-theme="hud"] .dot-info { color: var(--info); }
+body.dashboard[data-theme="hud"] .dot-bad { color: var(--bad); }
+body.dashboard[data-theme="hud"] .dot.live { animation: hud-pulse 2.4s ease-in-out infinite; }
+@keyframes hud-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 22%, transparent), 0 0 10px currentColor; } }
+
+/* ---- controls ------------------------------------------------------------ */
+body.dashboard[data-theme="hud"] .btn { border-radius: 8px; transition: background var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease); }
+body.dashboard[data-theme="hud"] .btn:hover:not(:disabled) { border-color: color-mix(in srgb, var(--am-accent) 45%, transparent); }
+body.dashboard[data-theme="hud"] .btn-primary { box-shadow: 0 0 18px -4px color-mix(in srgb, var(--am-accent) 70%, transparent); color: #041018; }
+body.dashboard[data-theme="hud"] .btn-primary:hover { box-shadow: var(--hud-glow); }
+body.dashboard[data-theme="hud"] .btn-danger { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 35%, transparent); background: color-mix(in srgb, var(--bad) 8%, transparent); }
+body.dashboard[data-theme="hud"] .field,
+body.dashboard[data-theme="hud"] .segs { border-radius: 8px; background: rgba(2, 5, 12, .55); }
+body.dashboard[data-theme="hud"] .field:focus { border-color: color-mix(in srgb, var(--am-accent) 55%, transparent); box-shadow: 0 0 12px -4px var(--am-accent); outline: none; }
+body.dashboard[data-theme="hud"] .seg-btn { border-radius: 6px; }
+body.dashboard[data-theme="hud"] .seg-btn.on { color: #041018; box-shadow: 0 0 14px -4px var(--am-accent); }
+body.dashboard[data-theme="hud"] .chip { border-radius: 6px; }
+body.dashboard[data-theme="hud"] .chip.click:hover { border-color: color-mix(in srgb, var(--am-accent) 55%, transparent); background: var(--am-tint); }
+body.dashboard[data-theme="hud"] .meter-track { border-radius: 2px; background: rgba(120, 170, 255, .08); }
+body.dashboard[data-theme="hud"] .meter-fill { border-radius: 2px; box-shadow: 0 0 10px -2px var(--am-accent); }
+body.dashboard[data-theme="hud"] .switch input:checked + .switch-track { box-shadow: 0 0 12px -3px var(--am-accent); }
+body.dashboard[data-theme="hud"] .mono { font-family: var(--font-mono); }
+
+@media (prefers-reduced-motion: reduce) {
+  body.dashboard[data-theme="hud"] .card,
+  body.dashboard[data-theme="hud"] .dot.live { animation: none; }
+  body.dashboard[data-theme="hud"] * { transition-duration: 0s !important; }
+}
+
+/* ---- limit rings (Agents page, #50) ------------------------------------- */
+body.dashboard[data-theme="hud"] .rings { display: flex; flex-wrap: wrap; gap: 14px 18px; }
+body.dashboard[data-theme="hud"] .ring { position: relative; width: 104px; display: flex; flex-direction: column; align-items: center; gap: 4px; --ring: var(--ok); }
+body.dashboard[data-theme="hud"] .ring.t-warn { --ring: var(--warn); }
+body.dashboard[data-theme="hud"] .ring.t-bad { --ring: var(--bad); }
+body.dashboard[data-theme="hud"] .ring-svg { display: block; width: 104px; height: 104px; }
+body.dashboard[data-theme="hud"] .ring-svg svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+body.dashboard[data-theme="hud"] .ring-svg circle { fill: none; stroke-width: 6; }
+body.dashboard[data-theme="hud"] .ring-track { stroke: rgba(120, 170, 255, .1); }
+body.dashboard[data-theme="hud"] .ring-fill {
+  stroke: var(--ring); stroke-linecap: round; stroke-dasharray: 100;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ring) 70%, transparent));
+  transition: stroke-dashoffset var(--t-slow) var(--ease), stroke var(--t-slow) var(--ease);
+}
+body.dashboard[data-theme="hud"] .ring-mid {
+  position: absolute; top: 0; left: 0; width: 104px; height: 104px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1;
+}
+body.dashboard[data-theme="hud"] .ring-mid b {
+  font-family: var(--font-display); font-weight: 600; font-size: 21px; font-variant-numeric: tabular-nums;
+  color: var(--ring); text-shadow: 0 0 12px color-mix(in srgb, var(--ring) 45%, transparent);
+}
+body.dashboard[data-theme="hud"] .ring-mid span { font-size: 11px; color: var(--am-sec); }
+body.dashboard[data-theme="hud"] .ring-label { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--am-sec); }
+
+/* ---- boot sequence (organisms/boot.ts, #49) ------------------------------ */
+body.dashboard[data-theme="hud"] .hud-boot {
+  position: fixed; inset: 0; z-index: 100; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: var(--am-bg); transition: opacity .25s var(--ease);
+}
+body.dashboard[data-theme="hud"] .hud-boot.out { opacity: 0; pointer-events: none; }
+body.dashboard[data-theme="hud"] .hud-boot::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(var(--am-line) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, var(--am-line) 1px, transparent 1px) 0 0 / 32px 32px;
+  animation: hud-grid-in .45s var(--ease) both;
+}
+@keyframes hud-grid-in { from { clip-path: inset(0 0 100% 0); opacity: 0; } to { clip-path: inset(0); opacity: .6; } }
+body.dashboard[data-theme="hud"] .hud-boot-title {
+  position: relative; min-height: 1.2em; font-family: var(--font-display); font-weight: 600; font-size: 30px;
+  letter-spacing: .16em; color: var(--am-txt); text-shadow: 0 0 18px color-mix(in srgb, var(--am-accent) 60%, transparent);
+}
+body.dashboard[data-theme="hud"] .hud-boot-lines {
+  position: relative; min-width: 340px; min-height: 66px; display: flex; flex-direction: column; gap: 4px;
+  font-family: var(--font-mono); font-size: 12px; letter-spacing: .12em; color: var(--am-sec);
+}
+body.dashboard[data-theme="hud"] .hud-boot-line { display: flex; animation: hud-rise var(--t-fast) var(--ease) both; }
+body.dashboard[data-theme="hud"] .hud-boot-line b { margin-left: auto; font-weight: 600; }
+body.dashboard[data-theme="hud"] .hud-boot-line .t-ok { color: var(--ok); }
+body.dashboard[data-theme="hud"] .hud-boot-line .t-warn { color: var(--warn); }
+body.dashboard[data-theme="hud"] .hud-boot-line .t-off { color: var(--am-sec); }   /* --off is too dim for text (contrast) */

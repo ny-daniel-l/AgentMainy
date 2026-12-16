@@ -101,3 +101,25 @@ export function todayRuns(entries: HistoryEntry[], now = Date.now()): Run[] {
     .sort((a, b) => b.endedAt - a.endedAt)
     .map((e) => ({ ...e, duration: durationText(Math.max(0, e.endedAt - e.startedAt)) }));
 }
+
+/** What sensor.agentmainy_agents in Home Assistant says (the Pi's mini display reads it):
+ *  only agent kinds, states, the fullest limit and today's tokens; never projects, titles or paths. */
+export function agentsSensor(list: Session[], limits: LimitsJson | null | undefined, tokensToday: number, now = Date.now(), accent = "#22e1ff") {
+  const tight = tightestLimit(limitRows(limits, now));
+  return {
+    state: list.length,
+    attributes: {
+      v: 1,
+      agents: list.slice(0, 8).map((s) => ({
+        kind: s.agent,
+        state: s.state === "working" ? "busy" : s.state === "waiting" ? "waiting" : "idle",
+      })),
+      limit: tight ? { kind: tight.name.toLowerCase(), label: tight.meter.label, used: tight.meter.pct } : null,
+      tokens_today: tokensToday,
+      accent, // v1.1: the PC's accent colour, mirrored on the mini display
+      updated: new Date(now).toISOString(),
+      friendly_name: "AgentMainy agents",
+      icon: "mdi:robot",
+    },
+  };
+}

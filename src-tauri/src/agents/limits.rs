@@ -303,6 +303,48 @@ pub async fn git_recent(folders: Vec<String>) -> Vec<Value> {
     .unwrap_or_default()
 }
 
+/// Writes the agents' status into Home Assistant as `sensor.agentmainy_agents`
+/// (POST /api/states) for the Pi's mini display. Done here because the
+/// webview's CSP only allows websockets and HA's REST API refuses its origin (CORS).
+/// The token goes via stdin, like get_json; the entity is fixed.
+#[tauri::command]
+pub async fn ha_agents(url: String, token: String, body: Value) -> Result<(), String> {
+    let endpoint = state_url(&url).ok_or("Not a Home Assistant address")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut child = hidden(
+            Command::new("curl")
+                .args(["-s", "-f", "-m", "10", "-o", if cfg!(windows) { "NUL" } else { "/dev/null" }, "-H", "@-", "--data-binary"])
+                .arg(body.to_string())
+                .arg(&endpoint)
+                .stdin(Stdio::piped())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null()),
+        )
+        .spawn()
+        .map_err(|e| e.to_string())?;
+        child
+            .stdin
+            .take()
+            .ok_or("no stdin")?
+            .write_all(format!("Authorization: Bearer {token}\nContent-Type: application/json\n").as_bytes())
+            .map_err(|e| e.to_string())?;
+        match child.wait().map_err(|e| e.to_string())?.code() {
+            Some(0) => Ok(()),
+            code => Err(format!("Home Assistant did not take the state (curl {code:?})")),
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// `http(s)://host[:port]` (one address, nothing after it) -> its states URL for our sensor.
+fn state_url(url: &str) -> Option<String> {
+    let base = url.trim().trim_end_matches('/');
+    let rest = base.strip_prefix("http://").or_else(|| base.strip_prefix("https://"))?;
+    let ok = !rest.is_empty() && rest.chars().all(|c| c.is_ascii_alphanumeric() || ".-:[]".contains(c));
+    ok.then(|| format!("{base}/api/states/sensor.agentmainy_agents"))
+}
+
 #[cfg(test)]
 mod git_tests {
     use super::*;
@@ -327,5 +369,14 @@ mod git_tests {
         let got = git_folders(&[repo.clone(), repo.clone(), rel, no_git, "C:/does/not/exist".into()]);
         assert_eq!(got, vec![repo.clone()]);
         assert_eq!(git_folders(&vec![repo; 15]).len(), 1); // repeats count once
+    }
+
+    #[test]
+    fn state_url_takes_one_plain_address() {
+        assert_eq!(state_url("http://ha.local:8123/").as_deref(), Some("http://ha.local:8123/api/states/sensor.agentmainy_agents"));
+        assert!(state_url("https://[fd00::1]:8123").is_some());
+        assert!(state_url("ftp://x").is_none());
+        assert!(state_url("http://a, http://b").is_none()); // a list, not the address that answered
+        assert!(state_url("http://x/api/services/lock/unlock?").is_none());
     }
 }

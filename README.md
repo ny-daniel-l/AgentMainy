@@ -127,7 +127,7 @@ who is home.
 <td align="center"><b>House</b>: <i>secure</i> only when locked and closed</td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/screenshots/team.webp" alt="Team: an UltraClaude agent team running inside the dashboard" /></td>
+<td width="50%"><img src="docs/screenshots/team.webp" alt="Team: an UltraClaude agent team" /></td>
 <td width="50%"><img src="docs/screenshots/server.webp" alt="Server: gauges for temperature, CPU, memory and disk, fan level, 24 h temperature chart" /></td>
 </tr>
 <tr>

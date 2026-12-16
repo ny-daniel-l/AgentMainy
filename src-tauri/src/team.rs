@@ -10,16 +10,9 @@ use std::path::PathBuf;
 use std::process::Command;
 use tauri::Manager;
 
-/// Bundled next to the installed app, or the repo's `engine/ultraclaude` in dev.
+/// The newest engine we have: one the update button downloaded, the one bundled with the app, or the repo's in dev.
 fn engine_script(app: &tauri::AppHandle) -> Option<PathBuf> {
-    let bundled = app.path().resource_dir().ok().map(|d| d.join("engine").join("ultraclaude"));
-    let dev = Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("..").join("engine").join("ultraclaude"));
-    [bundled, dev]
-        .into_iter()
-        .flatten()
-        .map(|d| d.join("bin").join("ultraclaude.js"))
-        .find(|p| p.exists())
-        .map(plain_path)
+    crate::engine_update::best_engine(app).map(|d| plain_path(d.join("bin").join("ultraclaude.js")))
 }
 
 /// Node cannot run a script from a verbatim Windows path (`\\?\C:\...`, which
@@ -42,6 +35,9 @@ async fn run_cli(app: tauri::AppHandle, folder: String, args: Vec<&'static str>)
     tauri::async_runtime::spawn_blocking(move || {
         let mut cmd = Command::new("node");
         cmd.arg(script).args(args).current_dir(dir);
+        // UltraClaude's own "Update now" would install a separate global copy that AgentMainy doesn't use:
+        // point its check at nothing (no banner); the Team page's update button updates the engine we run
+        cmd.env("ULTRACLAUDE_UPDATE_URL", "http://127.0.0.1:9/");
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -80,15 +76,87 @@ pub async fn team_status(app: tauri::AppHandle, folder: String) -> Result<Option
     Ok(find_url(&run_cli(app, folder, vec!["status"]).await?))
 }
 
-/// Stops the team server and all its agents for `folder`.
+/// Stops the team server and all its agents for `folder`, and closes its window.
 #[tauri::command]
 pub async fn team_stop(app: tauri::AppHandle, folder: String) -> Result<(), String> {
+    if let Some(w) = app.get_webview_window("team") { let _ = w.close(); }
+    if let Some(v) = app.get_webview("team-view") { let _ = v.close(); }
     run_cli(app, folder, vec!["stop"]).await.map(|_| ())
+}
+
+/// Only the engine's own private address may be opened in the team window.
+fn team_url(url: &str) -> Option<tauri::Url> {
+    let u: tauri::Url = url.parse().ok()?;
+    (u.scheme() == "http" && u.host_str() == Some("127.0.0.1") && u.port().is_some()).then_some(u)
+}
+
+/// The team inside the dashboard: a second webview laid over the Team page's area (`x, y, w, h`
+/// in CSS pixels of the dashboard). Not an iframe: UltraClaude refuses frames and its sign-in
+/// cookie needs it to be the top page, which a webview of its own is. No AgentMainy commands.
+#[tauri::command]
+pub async fn team_view(app: tauri::AppHandle, url: String, x: f64, y: f64, w: f64, h: f64) -> Result<(), String> {
+    let url = team_url(&url).ok_or("Not a team address")?;
+    let (pos, size) = (tauri::LogicalPosition::new(x, y), tauri::LogicalSize::new(w.max(1.0), h.max(1.0)));
+    if let Some(v) = app.get_webview("team-view") {
+        if v.url().map(|u| u != url).unwrap_or(true) { let _ = v.navigate(url); }
+        let _ = v.set_position(pos);
+        let _ = v.set_size(size);
+        return v.show().map_err(|e| e.to_string());
+    }
+    let win = app.get_window("dashboard").ok_or("The dashboard is not open")?;
+    // add_child waits for the main thread: run it off this one
+    tauri::async_runtime::spawn_blocking(move || {
+        win.add_child(tauri::webview::WebviewBuilder::new("team-view", tauri::WebviewUrl::External(url)), pos, size)
+            .map(|_| ())
+            .map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Leaving the Team page: hide the team view (it keeps its state).
+#[tauri::command]
+pub async fn team_view_hide(app: tauri::AppHandle) {
+    if let Some(v) = app.get_webview("team-view") { let _ = v.hide(); }
+}
+
+/// The team in its own window. UltraClaude refuses to be shown inside another page (clickjacking
+/// protection) and keeps its sign-in in a SameSite=Strict cookie, so it has to be a top-level page.
+/// The window gets no access to AgentMainy's commands (a remote page has no capability).
+#[tauri::command]
+pub async fn team_window(app: tauri::AppHandle, url: String) -> Result<(), String> {
+    let url = team_url(&url).ok_or("Not a team address")?;
+    // windows are made off the command thread (see open_settings)
+    std::thread::spawn(move || {
+        if let Some(w) = app.get_webview_window("team") {
+            if w.url().map(|u| u != url).unwrap_or(true) { let _ = w.navigate(url); }
+            let _ = w.show();
+            let _ = w.unminimize();
+            let _ = w.set_focus();
+            return;
+        }
+        let _ = tauri::WebviewWindowBuilder::new(&app, "team", tauri::WebviewUrl::External(url))
+            .title("AgentMainy · Team")
+            .inner_size(1280.0, 820.0)
+            .min_inner_size(900.0, 600.0)
+            .build();
+    });
+    Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::{find_url, plain_path};
+    use super::team_url;
+
+    #[test]
+    fn only_the_engines_local_address_opens_a_window() {
+        assert!(team_url("http://127.0.0.1:50390/?t=abc").is_some());
+        assert!(team_url("https://127.0.0.1:50390/").is_none());
+        assert!(team_url("http://evil.example/?t=abc").is_none());
+        assert!(team_url("http://127.0.0.1/").is_none());
+        assert!(team_url("file:///C:/x").is_none());
+    }
     use std::path::PathBuf;
 
     #[test]

@@ -1,0 +1,36 @@
+/* Command palette (organisms/palette.ts, #54). Classic look from the dashboard
+   variables; the HUD look adds glass + glow at the bottom. */
+.dashboard .palette {
+  margin: 12vh auto auto; padding: 0; width: min(560px, calc(100vw - 32px));
+  border: 1px solid var(--am-line); border-radius: 14px;
+  background: var(--card); color: var(--am-txt);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+.dashboard .palette::backdrop { background: rgba(4, 6, 12, 0.55); }
+.dashboard .palette[open] { animation: am-rise var(--t-med, 180ms) var(--ease, ease-out); }
+.dashboard .pal-box { display: flex; flex-direction: column; }
+.dashboard .pal-input { margin: 10px; font-size: 15px; }
+.dashboard .pal-list { list-style: none; margin: 0; padding: 0 6px 6px; max-height: 50vh; overflow-y: auto; }
+.dashboard .pal-item {
+  display: flex; justify-content: space-between; gap: 12px; align-items: baseline;
+  padding: 9px 10px; border-radius: 8px; cursor: pointer;
+}
+.dashboard .pal-item.sel { background: var(--am-card-hi); box-shadow: inset 2px 0 0 var(--am-accent); }
+.dashboard .pal-item.armed-item .pal-hint { color: var(--warn); }
+.dashboard .pal-hint { color: var(--am-sec); font-size: 12px; text-align: right; }
+.dashboard .pal-empty { padding: 14px 10px; color: var(--am-sec); }
+.dashboard .pal-foot {
+  padding: 8px 14px; border-top: 1px solid var(--am-line); color: var(--am-sec);
+  font-family: "Cascadia Mono", Consolas, monospace; font-size: 11px; letter-spacing: .4px;
+}
+
+/* HUD: glass + accent glow */
+body.dashboard[data-theme="hud"] .palette {
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  backdrop-filter: var(--hud-glass, blur(14px) saturate(140%));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), var(--hud-glow, 0 0 0 transparent);
+}
+body.dashboard[data-theme="hud"] .pal-item.sel { background: color-mix(in srgb, var(--am-accent) 14%, transparent); }
+
+@media (prefers-reduced-motion: reduce) { .dashboard .palette[open] { animation: none; } }
+body.reduce-motion .palette[open] { animation: none; }

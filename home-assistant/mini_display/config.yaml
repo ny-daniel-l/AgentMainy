@@ -1,0 +1,44 @@
+name: Mini AgentMainy
+version: "0.4.2"
+slug: mini_display
+description: "Your home and your PC's AI agents on the 3.5in touch display on the Pi's GPIO pins: tap a tile for details."
+arch:
+  - aarch64
+init: false
+startup: application
+boot: auto
+homeassistant_api: true
+# reads its own options every few seconds (live changes from AgentMainy) and switches "calibrate" off after the touch setup
+hassio_api: true
+# /share/mini_display/last.png: the last frame, for checks without looking at the Pi
+map:
+  - share:rw
+devices:
+  - /dev/fb0
+  # the touchscreen is one of these (missing ones are skipped); found by its name at start
+  - /dev/input/event0
+  - /dev/input/event1
+  - /dev/input/event2
+  - /dev/input/event3
+  - /dev/input/event4
+  - /dev/input/event5
+  - /dev/input/event6
+  - /dev/input/event7
+options:
+  orientation: landscape
+  flip: false
+  back_after: 3
+  interval: 5
+  calibrate: false
+  layout: ""
+  night_start: "23:00"
+  night_end: "07:00"
+schema:
+  orientation: list(landscape|portrait)
+  flip: bool
+  back_after: int(0,120)
+  interval: int(2,60)
+  calibrate: bool
+  layout: str?
+  night_start: str?
+  night_end: str?

@@ -1,5 +1,6 @@
 // The Agents page's other cards: usage limits, tokens, GitHub, today's runs.
 import { h } from "../atoms/h";
+import { tweenProps } from "../atoms/tween";
 import { pill } from "../atoms/badge";
 import { button } from "../atoms/button";
 import { card } from "../molecules/card";
@@ -16,13 +17,26 @@ const clock = (ms: number) => new Date(ms).toLocaleString([], { weekday: "short"
 
 function meterRow(m: Meter): HTMLElement {
   return h("div", { class: `limit-meter t-${m.tone}` },
-    h("div", { class: "limit-head" }, h("span", null, m.label), h("b", null, `${m.pct} % used`)),
+    h("div", { class: "limit-head" }, h("span", null, m.label), h("b", tweenProps(`${m.pct} % used`), `${m.pct} % used`)),
     h("div", { class: "meter-track", role: "progressbar", "aria-valuenow": m.pct, "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": `${m.label}: ${m.pct} % used` },
       h("div", { class: "meter-fill", style: `width:${m.pct}%` })),
     m.resetsIn ? h("div", { class: "meter-cap", title: clock(m.resetsAt) }, m.resetsIn === "now" ? "resets now" : `resets in ${m.resetsIn} (${clock(m.resetsAt)})`) : null);
 }
 
-export function limitsCard(rows: LimitRow[] | null): HTMLElement {
+/** HUD look: a limit as a ring, % and the time to its reset in the middle (#50). */
+function ring(m: Meter): HTMLElement {
+  const pct = Math.min(100, Math.max(0, m.pct));
+  return h("div", { class: `ring t-${m.tone}`, "data-id": m.label, title: m.resetsIn ? `${m.label}: resets ${clock(m.resetsAt)}` : m.label,
+    role: "progressbar", "aria-valuenow": pct, "aria-valuemin": 0, "aria-valuemax": 100, "aria-label": `${m.label}: ${pct} % used` },
+    // pct is a number we clamped: safe in markup. The same circle is patched, so the stroke transitions
+    h("span", { class: "ring-svg", html: `<svg viewBox="0 0 80 80" aria-hidden="true"><circle class="ring-track" cx="40" cy="40" r="34" pathLength="100"/><circle class="ring-fill" cx="40" cy="40" r="34" pathLength="100" style="stroke-dashoffset:${100 - pct}"/></svg>` }),
+    h("div", { class: "ring-mid" },
+      h("b", tweenProps(`${pct} %`), `${pct} %`),
+      h("span", null, m.resetsIn ? (m.resetsIn === "now" ? "resets now" : m.resetsIn) : "")),
+    h("div", { class: "ring-label" }, m.label));
+}
+
+export function limitsCard(rows: LimitRow[] | null, rings = false): HTMLElement {
   return card({ title: "Limits", icon: "speed" },
     rows === null
       ? empty("Loading your limits…", { icon: "speed" })
@@ -30,8 +44,9 @@ export function limitsCard(rows: LimitRow[] | null): HTMLElement {
         ? h("div", { class: "limits" }, ...rows.map((r) => h("div", { class: "limit", "data-id": r.name },
             h("div", { class: "limit-name" }, r.name),
             r.balance ? h("div", { class: "muted" }, `API balance: ${r.balance}`) : null,
-            r.main ? meterRow(r.main) : null,
-            r.sub ? meterRow(r.sub) : null)))
+            ...(rings && r.main
+              ? [h("div", { class: "rings" }, ring(r.main), r.sub ? ring(r.sub) : null)]
+              : [r.main ? meterRow(r.main) : null, r.sub ? meterRow(r.sub) : null]))))
         : empty("No limits found. Sign in to Claude Code, Codex or the GitHub CLI (for Copilot) and they show up here.", { icon: "speed" }),
   );
 }
@@ -43,8 +58,8 @@ export function tokensCard(): HTMLElement {
   const projects = sum.byProject.filter((p) => p.tokens > 0).slice(0, 5);
   return card({ title: "Tokens", icon: "spark", aside: h("span", { class: "muted small", title: "Cost is estimated at API list prices, not what your plan bills" }, "≈ API cost") },
     h("div", { class: "stat-grid two" },
-      h("div", { class: "mini-stat" }, h("b", null, compactNumber(sum.todayTokens)), h("span", null, `today${money(usage.todayCostUSD())}`)),
-      h("div", { class: "mini-stat" }, h("b", null, compactNumber(sum.monthTokens)), h("span", null, `this month${money(usage.monthlyCostUSD())}`))),
+      h("div", { class: "mini-stat" }, h("b", tweenProps(compactNumber(sum.todayTokens)), compactNumber(sum.todayTokens)), h("span", null, `today${money(usage.todayCostUSD())}`)),
+      h("div", { class: "mini-stat" }, h("b", tweenProps(compactNumber(sum.monthTokens)), compactNumber(sum.monthTokens)), h("span", null, `this month${money(usage.monthlyCostUSD())}`))),
     h("div", { class: "sub-title" }, "Last 14 days"),
     dayBars(usage.daily(14)),
     agents.length ? h("div", { class: "sub-title" }, "By agent") : null,

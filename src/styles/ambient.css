@@ -1,0 +1,24 @@
+/* Ambient activity glow (organisms/ambient.ts, #53). HUD look only. */
+.am-ambient { display: none; }
+body.dashboard[data-theme="hud"] .am-ambient {
+  display: block; position: fixed; inset: -10%; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(55% 45% at 50% 100%, color-mix(in srgb, var(--am-accent) 45%, transparent), transparent 72%),
+    radial-gradient(40% 35% at 85% 10%, color-mix(in srgb, var(--am-accent-2) 28%, transparent), transparent 72%);
+  opacity: calc(0.1 + 0.8 * var(--am-activity, 0));
+  transform: scale(calc(0.92 + 0.12 * var(--am-activity, 0)));
+  transition: opacity 600ms var(--ease, ease), transform 600ms var(--ease, ease);
+  will-change: opacity, transform;
+}
+/* a slow breath while agents work */
+body.dashboard[data-theme="hud"] .am-ambient.busy::after {
+  content: ""; position: absolute; inset: 0; background: inherit;
+  animation: am-breathe 6s ease-in-out infinite; opacity: 0;
+}
+@keyframes am-breathe { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) {
+  body.dashboard[data-theme="hud"] .am-ambient { transition: none; }
+  body.dashboard[data-theme="hud"] .am-ambient.busy::after { animation: none; }
+}
+body.dashboard.reduce-motion .am-ambient { transition: none; }
+body.dashboard.reduce-motion .am-ambient.busy::after { animation: none; }

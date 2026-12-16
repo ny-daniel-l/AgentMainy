@@ -111,7 +111,8 @@ src/dashboard/
 │   ├── pet-panel.ts      level, stage, XP, hunger (read-only)
 │   ├── home-summary.ts   Home card on the Overview
 │   ├── team-launcher.ts  pick a folder, start a team
-│   ├── team-frame.ts     the running team, embedded
+│   ├── team-frame.ts     the running team: its own webview laid into the Team page
+│   ├── engine-card.ts    the team engine's version + its update button
 │   └── demo.ts           live preview of the bubble (from AgentPet)
 ├── pages/        one file per sidebar entry, each answers one question
 │   ├── page.ts           the DashPage contract, goTo(), scheduler(), onlyWhenChanged()
@@ -194,7 +195,7 @@ flowchart LR
   TEAM -- node ultraclaude.js --no-open --> UC[UltraClaude server<br/>127.0.0.1:random + token]
   UC -- runs --> TA[Claude Code team agents]
   TA -- hooks too --> SRV
-  DASH -- iframe --> UC
+  DASH -- child webview --> UC
   DASH -- WebSocket --> HA[Home Assistant]
   HA -- sensors + fan --> PI[Raspberry Pi]
 ```
